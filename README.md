@@ -1,47 +1,49 @@
 # WaveSnip
 
-**在本机边听边剪，按原音时间定位，导出 WAV 或 MP3 副本。**
+**English** · [简体中文](README.zh-CN.md)
 
-WaveSnip 是一款运行在浏览器里的波形音频剪辑器。播放时按 `I` 和 `O` 标记要去掉的片段，按 `Delete` 删除，再试听剪接处。即使删掉了开头，笔记里的 `12:30` 仍能定位到原录音的第 12 分 30 秒。
+**A local waveform editor for cutting audio as you listen.**
 
-[下载 ZIP](https://github.com/JunyWuuuu91/wavesnip/archive/refs/heads/main.zip) · [快速开始](#快速开始) · [安装依赖](#安装依赖) · [快捷键](#快捷键) · [常见问题](#常见问题) · [给 AI 助手](#给-ai-助手)
+Press `I` and `O` during playback to mark a section, press `Delete` to cut it, then preview the transition. WaveSnip keeps the timeline anchored to the original recording, so a note at `12:30` still takes you to the same moment even after you cut the first minute. Export the result as a WAV or MP3 copy without leaving your browser.
 
-![WaveSnip 编辑器使用合成音频演示蓝色选区、红色已删除区间和接缝试听](docs/editor.png)
+[Download ZIP](https://github.com/JunyWuuuu91/wavesnip/archive/refs/heads/main.zip) · [Quick start](#quick-start) · [Installation](#installation) · [Keyboard shortcuts](#keyboard-shortcuts) · [Troubleshooting](#troubleshooting) · [For AI assistants](#for-ai-assistants)
 
-## 快速开始
+![WaveSnip editing a synthetic recording, with a blue selection, a red cut, and controls for previewing the join](docs/editor.png)
 
-下载并解压 ZIP，或在终端获取源码。
+## Quick start
+
+[Download and extract the ZIP](https://github.com/JunyWuuuu91/wavesnip/archive/refs/heads/main.zip) or clone the repository.
 
 ```sh
 git clone https://github.com/JunyWuuuu91/wavesnip.git
 cd wavesnip
 ```
 
-**只需导出 WAV** 时，双击 `index.html`，把音频拖进页面即可。即使输入文件是 MP3，也由浏览器负责解码。需要在磁盘保存草稿或导出 MP3 时，按下表选择启动方式。
+**For WAV export, double-click `index.html`** and drag an audio file onto the page. Your browser handles decoding, including MP3 input when supported. To save drafts on disk or export MP3, start the local server.
 
-| 使用方式 | 运行依赖 | 导出格式 | 草稿位置 |
+| How to run | Requirements | Export | Draft storage |
 | --- | --- | --- | --- |
-| 直接打开 `index.html` | 支持 Web Audio 的现代浏览器 | WAV | 浏览器本地存储 |
-| 启动 `studio.py` | 浏览器、Python 3.9+ | WAV | 项目目录下的 `.local/` |
-| 启动 `studio.py` 并启用 MP3 | 上述环境、带 `libmp3lame` 编码器的 FFmpeg | WAV、MP3 | 项目目录下的 `.local/` |
+| Open `index.html` | A modern browser with Web Audio support | WAV | Browser local storage |
+| Run `studio.py` | Browser and Python 3.9+ | WAV | `.local/` in the project directory |
+| Run `studio.py` with MP3 support | Browser, Python 3.9+, and FFmpeg with `libmp3lame` | WAV, MP3 | `.local/` in the project directory |
 
-页面内置脚本和样式，无需 Node.js 或构建步骤。[本机服务](studio.py) 只使用 Python 标准库。MP3 导出调用系统的 `ffmpeg` 可执行文件，无需安装 pip 包或单独配置 `ffprobe`。
+All scripts and styles are embedded in the page. There is no build step. The [local server](studio.py) uses the Python standard library and calls the system `ffmpeg` executable for MP3 export. You can run WaveSnip without Node.js, pip packages, or `ffprobe`.
 
-## 安装依赖
+## Installation
 
-已经有 Python 和 FFmpeg 时，可直接[检查环境并启动](#检查环境并启动)。以下命令均在解压后的项目目录中运行。
+If Python and FFmpeg are already installed, [check your setup and start the editor](#check-your-setup-and-start-the-editor). Run the commands below from the project directory.
 
 ### macOS
 
-已安装 [Homebrew](https://brew.sh/) 的用户可以用 [Brewfile](Brewfile) 安装完整环境。如果已有符合要求的 Python，只缺 FFmpeg，可单独运行 `brew install ffmpeg`。
+With [Homebrew](https://brew.sh/), install both tools from the [Brewfile](Brewfile).
 
 ```sh
 brew bundle install --file=Brewfile --no-upgrade
 ```
 
-环境就绪后，双击 [WaveSnip.command](WaveSnip.command) 即可启动。若解压后无法双击运行，在终端执行 `zsh WaveSnip.command`。
+If you already have Python 3.9 or later, `brew install ffmpeg` is enough. Double-click [WaveSnip.command](WaveSnip.command) to launch the editor. If the launcher won't open after extraction, run `zsh WaveSnip.command` in Terminal.
 
-### Debian / Ubuntu
+### Debian and Ubuntu
 
 ```sh
 sudo apt update
@@ -50,91 +52,97 @@ sudo apt install python3 ffmpeg
 
 ### Windows
 
-安装 [Python 3.9 或更高版本](https://www.python.org/downloads/windows/)，从 [FFmpeg 下载页](https://ffmpeg.org/download.html) 选择 Windows 构建。将包含 `ffmpeg.exe` 的 `bin` 目录加入 `PATH`，重新打开终端。下文的 `python3` 命令可换成 `py -3` 或指向该版本的 `python`。
+Install [Python 3.9 or later](https://www.python.org/downloads/windows/) and choose a Windows build from the [FFmpeg download page](https://ffmpeg.org/download.html). Add the `bin` directory containing `ffmpeg.exe` to `PATH`, then open a new terminal. In the commands below, replace `python3` with `py -3` or `python`, whichever runs your installed version.
 
-### 检查环境并启动
+### Check your setup and start the editor
 
 ```sh
 python3 studio.py --check
 ```
 
-`--check` 检查 Python 版本和 FFmpeg 编码器列表，随后退出。退出码为 `0` 表示已找到 `libmp3lame`。如果只缺 FFmpeg 或该编码器，命令返回 `1`，仍可启动服务使用 WAV 和磁盘草稿。
+This checks the Python version and FFmpeg's list of encoders without starting the server. Exit code `0` means WaveSnip found `libmp3lame`. If FFmpeg or that encoder is missing, the check returns `1`. You can still run the server for WAV export and disk-based drafts.
 
 ```sh
 python3 studio.py --open
 ```
 
-去掉 `--open` 可只打印编辑器地址。使用终端里的完整地址，保持终端开启，按 `Ctrl+C` 停止。连续两小时没有请求时服务会退出，下次启动会生成新地址。
+Omit `--open` to print the editor URL without opening a browser. Use the full URL and keep the terminal open. Press `Ctrl+C` to stop the server. It also stops after two hours without a request. Each launch generates a new URL.
 
-## 剪辑与导出
+## Editing and exporting
 
-1. **打开音频**后，单击波形定位，或在「原音定位」输入 `01:23.450` 或 `83.45`。可以同时打开多份录音，内容相同的文件共用一份草稿。
-2. 播放时按 **`I` 标起点、`O` 标终点**，也可直接在波形上拖选。拖动蓝色边界或修改时间框，点击「试听选区」确认范围。
-3. 点击「**删除选区**」，确认区间变红。重复操作可删去多段，重叠范围会自动合并。用「调整」修改边界，用「恢复」撤销某一段删除。
-4. 打开「跳过已删」试听整体效果，用「**试听接缝**」检查每个剪接处。关闭「跳过已删」可对照原音。
-5. 点击「**导出副本**」，选择格式和文件名，再点「下载副本」。导出始终按原速拼接保留部分，播放倍速和试听开关都不会改变结果。
+The editor currently uses Simplified Chinese. The labels in parentheses match the controls on screen.
 
-**蓝色选区仍会保留，只有红色区间会被删去。** 例如，4 秒音频中选中 `00:01.000` 到 `00:02.000` 后，点击「删除选区」，「导出时长」应变为 `00:03.000`。
+1. **Open audio** (`打开音频`). Click the waveform to seek, or enter `01:23.450` or `83.45` in the original time field (`原音定位`). You can open multiple recordings. Files with identical contents share a draft.
+2. **Select a section.** Press `I` to mark the start and `O` to mark the end during playback, or drag across the waveform. Drag the blue handles or edit the time fields, then preview the selection (`试听选区`).
+3. **Cut the selection** (`删除选区`). The interval turns red. Repeat to cut more sections. Overlapping cuts merge automatically. Adjust the boundaries (`调整`) or restore an individual cut (`恢复`) at any time.
+4. **Review the edit.** Enable Skip cuts (`跳过已删`) to hear the result. Preview each join (`试听接缝`) to check the transition. Turn off Skip cuts to hear the original.
+5. **Export a copy** (`导出副本`). Choose a format and filename, then download the copy (`下载副本`). WaveSnip joins the retained audio at the original speed, regardless of playback speed or preview settings.
 
-### 快捷键
+**Only red intervals are removed from the export.** A blue selection alone leaves the audio intact. Try cutting `00:01.000` to `00:02.000` from a four-second clip. The export duration (`导出时长`) should change to `00:03.000`.
 
-| 按键 | 操作 |
+### Keyboard shortcuts
+
+| Key | Action |
 | --- | --- |
-| `Space` | 播放或暂停 |
-| `I` / `O` | 标记起点 / 终点 |
-| `Delete` / `Backspace` | 删除选区 |
-| `Esc` | 清除选区 |
-| `←` / `→` | 后退 / 前进 0.1 秒，按住 `Shift` 时移动 5 秒 |
-| `+` / `-` | 放大 / 缩小波形 |
-| `⌘ Z` / `Ctrl Z` | 撤销，按住 `Shift` 重做 |
+| `Space` | Play or pause |
+| `I` / `O` | Mark the start or end of a selection |
+| `Delete` / `Backspace` | Cut the selection |
+| `Esc` | Clear the selection |
+| `←` / `→` | Seek backward or forward by 0.1 seconds. Hold `Shift` to seek by 5 seconds |
+| `+` / `-` | Zoom in or out |
+| `⌘ Z` / `Ctrl Z` | Undo. Hold `Shift` to redo |
 
-## 文件、草稿与隐私
+## Files, drafts, and privacy
 
-- **原音**由浏览器在内存中解码。WaveSnip 只生成下载副本，不会改写源文件。支持单声道和双声道，输入格式取决于浏览器的解码能力。
-- **草稿**按源文件内容的 SHA-256 标识，保存剪辑区间、选区和位置等信息，不保存音频或原文件名。看到「已保存到本机」后，再次用同一种模式打开内容相同的文件即可恢复。浏览器存储与磁盘草稿互相独立。
-- **本机服务**仅监听 `127.0.0.1` 的随机端口。导出 MP3 时，浏览器把保留部分的 PCM 采样传给本机服务，由 FFmpeg 重新编码，临时文件在处理结束时清理。剪辑和导出无需云端服务。
+- **WaveSnip leaves the source file untouched.** Your browser decodes mono or stereo audio in memory and downloads a separate copy. Supported input formats depend on the browser.
+- **Drafts** store edits, selection boundaries, and position. WaveSnip identifies recordings by their SHA-256 hash and keeps audio and original filenames out of drafts. Once you see `已保存到本机` (saved locally), reopen the same recording in the same mode to resume. Browser and disk drafts are stored separately.
+- **Audio stays on your computer.** The server listens on a random port bound to `127.0.0.1`. For MP3 export, the browser sends the retained PCM samples to the local server. FFmpeg encodes them locally, and the server removes temporary files after processing. Editing and export work offline.
 
-| 输出 | 编码 | 保留部分的 PCM 容量上限 |
+| Output | Encoding | Maximum retained PCM data |
 | --- | --- | --- |
-| WAV | 48 kHz、16 位 PCM | 1 GiB |
-| MP3 | 48 kHz，单声道 128 kbps、双声道 192 kbps | 192 MiB |
+| WAV | 48 kHz, 16-bit PCM | 1 GiB |
+| MP3 | 48 kHz, 128 kbps mono or 192 kbps stereo | 192 MiB |
 
-容量按未压缩的采样计算。浏览器需要先解码整个输入文件，内存不足时请分段处理。需要精确复核剪切位置时，建议导出 WAV。
+These limits apply to the uncompressed audio you keep. The browser first decodes the entire input file, so split long recordings if memory is limited. Use WAV to check cut positions precisely.
 
-## 常见问题
+## Troubleshooting
 
-**已安装 FFmpeg，为什么 MP3 仍然是灰色的？**
+### Why is MP3 disabled even though FFmpeg is installed?
 
-确认当前页面使用 `studio.py` 打印的地址。直接打开 HTML 只能导出 WAV。运行 `python3 studio.py --check` 查看当前环境，确保 `ffmpeg` 在 `PATH` 中且包含 `libmp3lame`。安装或切换版本后，重启服务并打开新地址。
+Open the full URL printed by `studio.py`. Opening `index.html` directly only enables WAV export. Run `python3 studio.py --check` to verify that `ffmpeg` is on `PATH` and includes `libmp3lame`. After installing or switching FFmpeg builds, restart the server and open the new URL.
 
-**重新打开后找不到草稿怎么办？**
+### Why is my draft missing?
 
-选择同一份原音，确认启动方式与上次一致。直接打开 HTML 时，浏览器设置、隐私模式或更换浏览器可能影响本地存储。使用启动器时，检查原项目目录下的 `.local/` 是否仍在且可写。
+Reopen the same source file in the same mode. For browser drafts, check whether you changed browsers, used a private window, or disabled local storage. For disk drafts, check that `.local/` still exists in the original project directory and is writable.
 
-**提示「其他窗口已更新草稿」时怎么办？**
+### What if another window updated my draft?
 
-先导出当前剪辑并确认副本已经下载。确认其他窗口的改动也已保存后，关闭重复的编辑窗口，刷新当前页面并重新选择原音。此时会载入最近一次成功保存的草稿。
+If you see `其他窗口已更新草稿`, export your current edit and confirm the download completed. Check that edits in other windows are saved, then close any duplicate windows. Refresh the page and select the source file again to load the last successfully saved draft.
 
-## 开发与测试
+## Development and testing
 
-在项目根目录运行以下命令。测试使用临时目录、回环端口和生成的音频采样。
+Run the test suite from the project root. It uses temporary directories, a loopback port, and generated audio samples.
 
 ```sh
 python3 -B -m unittest discover -s tests -v
 ```
 
-[测试用例](tests/test_studio.py) 覆盖依赖检测、草稿校验与写入冲突、请求来源限制和 MP3 编码。缺少编码器时，`test_mp3` 会标为 `skipped`。提交问题时请提供启动方式、操作系统、浏览器版本与复现步骤，使用合成音频替代私人录音。
+The [tests](tests/test_studio.py) cover dependency detection, draft validation, conflicting writes, request origin checks, and MP3 encoding. If the encoder is unavailable, `test_mp3` is marked as `skipped`.
 
-## 给 AI 助手
+When reporting a problem, include your launch method, operating system, browser version, and steps to reproduce it. Use synthetic audio to protect private recordings.
 
-### 协助用户运行
+<a name="给-ai-助手"></a>
 
-1. 先根据目标选择[启动方式](#快速开始)。只需 WAV 时直接打开 `index.html`。需要磁盘草稿或 MP3 时，先运行 `python3 studio.py --check`，只补齐目标功能缺少的工具。
-2. 需要启动本机服务时，运行 `python3 studio.py`，按 UTF-8 读取标准输出里的完整地址。端口和路径每次都会变化。用合成音频打开编辑器，检查「导出副本」中的目标格式是否可选。
-3. 只处理用户明确选择的音频。测试使用合成采样，保留原文件。不要把音频、草稿、个人路径或本机会话地址发到外部服务，或写进提交和问题报告。
+## For AI assistants
 
-### 维护代码
+### Helping a user run WaveSnip
 
-- 修改 [编辑器](index.html) 时，保持原音时间轴。蓝色选区与已删除区间分开记录，试听设置只影响播放。草稿以 48 kHz 的整数采样帧保存位置。
-- 修改 [本机服务](studio.py) 时，保持回环监听、来源检查和草稿版本冲突检测。编码接口只接收保留部分的原始采样，不接收文件路径或自定义 FFmpeg 参数。
-- 运行[测试](#开发与测试)，分别报告通过、跳过和未验证的项目。改动剪辑或导出逻辑时，用上面的 4 秒示例实测，刷新后重新选择原音，核对草稿恢复和导出文件的实际时长。仅凭 `--check` 成功无法确认 MP3 导出成功。
+1. Choose the [launch mode](#quick-start) that fits the request. Open `index.html` for WAV alone. For disk drafts or MP3 export, run `python3 studio.py --check` and address only the missing dependencies needed for the requested features.
+2. When a local server is needed, run `python3 studio.py` and read the full URL from UTF-8 standard output. The port and path change on each launch. Load synthetic audio and confirm the requested format is available in the export dialog.
+3. Process only recordings the user explicitly selects. Preserve the original files. Keep audio, drafts, personal paths, and local session URLs out of external services, commits, and issue reports.
+
+### Maintaining the code
+
+- In the [editor](index.html), keep timestamps relative to the original audio. Store the blue selection separately from cuts. Preview settings affect playback only. Store draft positions as integer sample frames at 48 kHz.
+- In the [local server](studio.py), preserve loopback binding, origin checks, and draft revision checks. The encoder endpoint accepts only retained PCM samples. It must never accept file paths or arbitrary FFmpeg arguments.
+- Run the [test suite](#development-and-testing) and report what passed, what was skipped, and what remains unverified. After changing edit or export logic, repeat the [four-second example](#editing-and-exporting), reload the page, reopen the source, and verify draft restoration and the duration of the exported file. A successful `--check` only confirms encoder discovery.
