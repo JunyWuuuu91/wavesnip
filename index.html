@@ -1,0 +1,2376 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; connect-src 'self'; form-action 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; media-src blob:">
+<link rel="icon" href="data:,">
+<title>WaveSnip · 本地音频剪辑</title>
+<style>
+:root {
+  --blue: #315bea;
+  --deep: #2246c3;
+  --soft: #eef3ff;
+  --aqua: #eff5ff;
+  --red: #c33f38;
+  --rose: #fff0ed;
+  --redline: #f6c9c2;
+  --bg: #f4f6fa;
+  --card: #fff;
+  --ink: #18233b;
+  --body: #34425c;
+  --muted: #64718a;
+  --sub: #8593ab;
+  --line: #dde3ed;
+  --line2: #e9edf3;
+  --track: #f8faff;
+  --mid: #a7bade;
+  --bar: #4169e1;
+  --peak: #8ba7e9;
+  --pointer: #f05b33;
+  --green: #19795f;
+  --blackout: #14244150;
+  --r: 9px;
+  --big: 16px;
+  --round: 50%;
+  --s: 4px;
+  --x: 8px;
+  --m: 12px;
+  --g: 16px;
+  --p: 22px;
+  --gap: 28px;
+  --shadow: 0 2px 3px #233a6010, 0 6px 24px #233a6004;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--bg);
+  font:
+    14px/1.5 -apple-system,
+    BlinkMacSystemFont,
+    'PingFang SC',
+    'Microsoft Yahei',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+select,
+.btn {
+  cursor: pointer;
+  user-select: none;
+}
+button,
+.btn,
+select {
+  display: inline-flex;
+  flex: none;
+  gap: var(--x);
+  align-items: center;
+  justify-content: center;
+  line-height: 1.35;
+  min-height: 36px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: var(--x) var(--m);
+  font-weight: 500;
+  color: var(--body);
+  white-space: nowrap;
+}
+button:hover:not(:disabled),
+select:hover:not(:disabled),
+.btn:hover {
+  background: var(--bg);
+  color: var(--ink);
+  border-color: var(--mid);
+}
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+canvas:focus-visible,
+.btn:focus-within {
+  outline: 3px solid var(--peak);
+  outline-offset: 2px;
+}
+button:disabled,
+input:disabled,
+select:disabled {
+  cursor: default;
+  opacity: 0.48;
+}
+svg {
+  width: 18px;
+  height: 18px;
+  display: inline-block;
+  flex: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: middle;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 20px;
+  letter-spacing: 0.03em;
+  font-weight: 650;
+}
+h2 {
+  font-size: 16px;
+  font-weight: 620;
+}
+small,
+.small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.num,
+.time,
+kbd,
+input[type='text'] {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--x);
+}
+.flex {
+  flex: 1;
+  min-width: 0;
+}
+.sep {
+  height: 19px;
+  width: 1px;
+  background: var(--line);
+  margin: 0 var(--s);
+}
+.wrap {
+  width: min(1200px, 94%);
+  margin: auto;
+}
+header {
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+header .wrap {
+  height: 76px;
+  gap: var(--m);
+}
+.brand {
+  color: white;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--blue);
+  width: 37px;
+  height: 37px;
+}
+.brand svg {
+  width: 26px;
+  height: 26px;
+  stroke-width: 2.2;
+}
+.local svg {
+  color: var(--green);
+  width: 16px;
+}
+.primary,
+#play {
+  background: var(--blue);
+  color: white;
+  border-color: var(--blue);
+}
+.primary:hover:not(:disabled),
+#play:hover:not(:disabled) {
+  color: white;
+  background: var(--deep);
+  border-color: var(--deep);
+}
+header button,
+header .btn {
+  height: 40px;
+  padding-inline: var(--g);
+}
+button.plain {
+  border-color: transparent;
+  background: transparent;
+}
+button.plain:hover:not(:disabled) {
+  color: var(--blue);
+  background: var(--soft);
+  border-color: transparent;
+}
+button.icon {
+  width: 35px;
+  min-height: 35px;
+  padding: 0;
+}
+.k {
+  border-radius: 5px;
+  font: 12px/1.5 var(--mono);
+  padding: 0 var(--s);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  background: var(--track);
+}
+.files {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--m);
+  padding: var(--p) 0 var(--g);
+}
+#tabs {
+  display: flex;
+  gap: var(--x);
+  min-width: 0;
+  overflow: auto;
+  padding: var(--s);
+  margin-left: calc(-1 * var(--s));
+}
+#tabs button {
+  max-width: 345px;
+  padding: var(--x) var(--m);
+  border-color: transparent;
+  background: transparent;
+  font-weight: 550;
+}
+#tabs button span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#tabs button.on {
+  background: var(--card);
+  color: var(--blue);
+  border-color: var(--line);
+  box-shadow: var(--shadow);
+}
+#tabs small {
+  font-weight: 400;
+  font-size: 12px;
+}
+#tabs button:not(.on):hover {
+  background: var(--line2);
+}
+.panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--big);
+  box-shadow: var(--shadow);
+}
+#board {
+  padding: 0 var(--p);
+  position: relative;
+}
+.transport {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--g);
+  padding: var(--p) 0;
+}
+.time {
+  font-size: clamp(25px, 2.5vw, 36px);
+  font-weight: 550;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+  line-height: 1.15;
+}
+#fraction {
+  font-size: 0.7em;
+  color: var(--blue);
+  letter-spacing: -0.03em;
+}
+.duration {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: var(--s);
+}
+.deck {
+  gap: var(--g);
+}
+.deck button svg {
+  width: 22px;
+  height: 22px;
+}
+#play {
+  min-height: 54px;
+  width: 54px;
+  border-radius: var(--round);
+  box-shadow: 0 4px 10px #325beb24;
+  padding: 0;
+}
+#play svg {
+  width: 25px;
+  height: 25px;
+  fill: currentColor;
+  stroke-width: 1.2;
+}
+.settings {
+  justify-self: end;
+  gap: var(--m);
+}
+#speed {
+  padding: var(--s) var(--x);
+  font-size: 14px;
+  font-weight: 550;
+}
+.switch {
+  display: flex;
+  gap: var(--x);
+  align-items: center;
+  cursor: pointer;
+  white-space: nowrap;
+  color: var(--body);
+  font-size: 13px;
+}
+.switch input {
+  appearance: none;
+  cursor: pointer;
+  width: 34px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 99px;
+  background: var(--sub);
+  margin: 0;
+  padding: 3px;
+}
+.switch input:checked {
+  background: var(--blue);
+}
+.switch input:before {
+  display: block;
+  width: 14px;
+  height: 14px;
+  background: white;
+  content: '';
+  border-radius: var(--round);
+}
+.switch input:checked:before {
+  transform: translateX(14px);
+}
+.wavewrap {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--track);
+}
+canvas {
+  display: block;
+  touch-action: none;
+  width: 100%;
+  user-select: none;
+}
+#wave {
+  height: clamp(184px, 25vh, 298px);
+  cursor: crosshair;
+}
+#mini {
+  height: 48px;
+  cursor: grab;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+}
+#mini:active {
+  cursor: grabbing;
+}
+#cursor {
+  position: absolute;
+  pointer-events: none;
+  top: 0;
+  height: calc(100% - 48px);
+  width: 2px;
+  background: var(--pointer);
+  will-change: transform;
+}
+#cursor:after {
+  position: absolute;
+  content: '';
+  top: 0;
+  left: -5px;
+  width: 12px;
+  height: 13px;
+  clip-path: polygon(0 0, 100% 0, 100% 58%, 50% 100%, 0 58%);
+  background: var(--pointer);
+}
+#hover {
+  position: absolute;
+  bottom: 52px;
+  pointer-events: none;
+  font-size: 12px;
+  padding: var(--s) var(--x);
+  background: var(--ink);
+  color: white;
+  border-radius: 6px;
+}
+.zoom {
+  display: flex;
+  align-items: center;
+  gap: var(--s);
+  font-size: 13px;
+  color: var(--muted);
+  padding: var(--x) 0;
+  min-height: 52px;
+}
+#zoom {
+  width: 104px;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+.zoom .hint {
+  display: flex;
+  gap: var(--x);
+  align-items: center;
+}
+.zoom .hint svg {
+  width: 16px;
+}
+.edit {
+  margin: 0 calc(-1 * var(--p));
+  padding: var(--g) var(--p);
+  border-top: 1px solid var(--line2);
+  display: flex;
+  align-items: center;
+  gap: var(--m);
+  flex-wrap: wrap;
+}
+.mark {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  align-items: center;
+  overflow: hidden;
+  background: var(--track);
+}
+.mark button {
+  border: none;
+  border-radius: 0;
+  min-height: 40px;
+  gap: var(--s);
+  border-right: 1px solid var(--line);
+  padding-inline: var(--m);
+}
+.mark:focus-within {
+  box-shadow: 0 0 0 2px var(--peak);
+}
+.mark input {
+  background: transparent;
+  border: 0;
+  color: var(--ink);
+  text-align: center;
+  font-size: 14px;
+  width: 116px;
+  padding: var(--s);
+}
+.mark input:focus {
+  outline: none;
+  color: var(--blue);
+}
+.mark button svg {
+  color: var(--blue);
+  width: 16px;
+}
+#selLength {
+  min-width: 65px;
+}
+#remove {
+  background: var(--red);
+  border-color: var(--red);
+  color: white;
+}
+#remove:hover:not(:disabled) {
+  background: #a9302b;
+}
+.actions {
+  display: flex;
+  gap: var(--x);
+  align-items: center;
+}
+.actions button {
+  height: 40px;
+}
+#cutsPanel {
+  margin-top: var(--g);
+}
+#cutsPanel .top {
+  padding: var(--g) var(--p);
+  border-bottom: 1px solid var(--line2);
+  gap: var(--m);
+}
+.count {
+  background: var(--soft);
+  font: 550 13px var(--mono);
+  color: var(--blue);
+  padding: var(--s) var(--x);
+  border-radius: var(--r);
+}
+#summary {
+  font-size: 13px;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--x);
+  justify-content: end;
+}
+#summary b {
+  font: 550 14px var(--mono);
+  color: var(--ink);
+}
+#summary #finalTime {
+  color: var(--blue);
+}
+#blank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m);
+  padding: var(--gap) var(--g);
+  color: var(--muted);
+  font-size: 14px;
+}
+#blank svg {
+  color: var(--sub);
+  width: 23px;
+  height: 23px;
+}
+.cut {
+  display: flex;
+  align-items: center;
+  gap: var(--m);
+  padding: var(--m) var(--p);
+  border-bottom: 1px solid var(--line2);
+  flex-wrap: wrap;
+}
+.cut:last-child {
+  border: none;
+}
+.cut .index {
+  color: var(--red);
+  background: var(--rose);
+  border-radius: var(--r);
+  padding: var(--s) var(--x);
+}
+.cut .num {
+  font-size: 13px;
+}
+.cut button {
+  min-height: 32px;
+}
+.cut .range {
+  padding: var(--s);
+  font-family: var(--mono);
+}
+footer {
+  font-size: 12px;
+  color: var(--muted);
+  padding: var(--g) var(--s) var(--gap);
+  flex-wrap: wrap;
+}
+footer .k {
+  margin-left: var(--x);
+}
+#empty {
+  padding: 64px var(--gap);
+  margin: var(--gap) auto;
+  text-align: center;
+  border: 1.5px dashed var(--mid);
+}
+#empty h2 {
+  font-size: 21px;
+  margin: var(--m) 0;
+}
+#empty p {
+  max-width: 480px;
+  margin: var(--x) auto var(--p);
+}
+#empty > svg {
+  width: 52px;
+  height: 52px;
+  color: var(--blue);
+}
+#message {
+  color: var(--red);
+  padding: var(--x) 0;
+}
+#status {
+  color: var(--green);
+  font-size: 13px;
+  max-width: 32%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#drop {
+  position: fixed;
+  inset: var(--g);
+  display: grid;
+  place-items: center;
+  background: var(--soft);
+  border: 2px dashed var(--blue);
+  border-radius: var(--big);
+  z-index: 5;
+  font-size: 20px;
+  color: var(--blue);
+  pointer-events: none;
+}
+dialog {
+  padding: var(--gap);
+  border: 1px solid var(--line);
+  border-radius: var(--big);
+  background: white;
+  color: var(--ink);
+  max-width: min(94vw, 480px);
+  width: 100%;
+  box-shadow: var(--shadow);
+}
+dialog::backdrop {
+  background: var(--blackout);
+}
+dialog h2 {
+  font-size: 20px;
+}
+dialog p {
+  margin: var(--g) 0;
+  color: var(--muted);
+}
+dialog input,
+dialog select {
+  border: 1px solid var(--line);
+  padding: var(--x);
+  background: var(--track);
+  min-width: 0;
+  border-radius: var(--r);
+}
+dialog input {
+  flex: 1;
+}
+dialog .row:last-child {
+  margin-top: var(--p);
+  justify-content: end;
+}
+#error,
+#adjustError {
+  color: var(--red);
+}
+#adjust .row:last-child {
+  flex-wrap: wrap;
+}
+#sample {
+  margin-right: auto;
+}
+#adjust input {
+  font-size: 14px;
+  text-align: center;
+}
+@media (max-width: 930px) {
+  :root {
+    --p: 16px;
+    --gap: 20px;
+  }
+  .deck {
+    gap: var(--s);
+  }
+  .transport {
+    gap: var(--x);
+  }
+  .settings {
+    gap: var(--x);
+  }
+  .actions {
+    margin-left: auto;
+  }
+  .edit {
+    gap: var(--x);
+  }
+  .mark input {
+    width: 107px;
+  }
+  .mark button {
+    padding-inline: var(--x);
+  }
+  .edit .flex {
+    display: none;
+  }
+  #selLength {
+    display: none;
+  }
+  .actions button {
+    padding-inline: var(--x);
+  }
+}
+@media (max-width: 770px) {
+  .transport {
+    grid-template-columns: 1fr auto;
+  }
+  .settings {
+    grid-area: 1 / 2;
+  }
+  .deck {
+    grid-area: 2 / 1 / auto / 3;
+    justify-self: center;
+    gap: var(--g);
+  }
+  .time {
+    font-size: 27px;
+  }
+  .local,
+  .meta,
+  .meta + .sep,
+  .hint svg,
+  footer .keys {
+    display: none !important;
+  }
+  header .wrap {
+    height: 62px;
+    gap: var(--x);
+  }
+  .files {
+    padding: var(--x) 0;
+    gap: 0;
+  }
+  h1 {
+    font-size: 17px;
+  }
+  .brand {
+    width: 31px;
+    height: 31px;
+  }
+  header .btn,
+  header button {
+    padding-inline: var(--x);
+    font-size: 13px;
+    height: 36px;
+  }
+  #status {
+    display: none;
+  }
+  .mark {
+    flex: 1;
+  }
+  .mark input {
+    width: 0;
+    flex: 1;
+    min-width: 80px;
+    font-size: 13px;
+  }
+  .mark .k {
+    display: none;
+  }
+  .edit .dash {
+    display: none;
+  }
+  .actions {
+    flex-basis: 100%;
+    justify-content: end;
+  }
+  #selLength {
+    display: block;
+    position: absolute;
+    bottom: var(--gap);
+    left: var(--p);
+  }
+  .zoom .hint {
+    font-size: 12px;
+  }
+  .cut {
+    gap: var(--x);
+  }
+  .cut .flex {
+    flex-basis: 20%;
+  }
+  #summary {
+    font-size: 12px;
+  }
+  #summary b {
+    font-size: 13px;
+  }
+  #cutsPanel .top {
+    flex-wrap: wrap;
+    gap: var(--x);
+  }
+  #cutsPanel .top .flex {
+    display: none;
+  }
+  #summary {
+    margin-left: auto;
+  }
+  .zoom .hint {
+    max-width: 44%;
+  }
+  #zoom {
+    width: 70px;
+  }
+}
+@media (max-width: 540px) {
+  :root {
+    --p: 12px;
+  }
+  .wrap {
+    width: 96%;
+  }
+  header .wrap {
+    padding: 0 var(--s);
+  }
+  header .sep,
+  header button svg,
+  #tabs small,
+  .zoom .hint,
+  #selLength,
+  .mark svg {
+    display: none;
+  }
+  header .wrap {
+    gap: var(--s);
+  }
+  .mark button {
+    font-size: 13px;
+  }
+  .mark input {
+    font-size: 12px;
+  }
+  .time {
+    font-size: 22px;
+  }
+  .duration {
+    font-size: 11px;
+  }
+  .switch {
+    gap: var(--s);
+    font-size: 12px;
+  }
+  .settings {
+    gap: var(--s);
+  }
+  #speed {
+    font-size: 12px;
+    padding: var(--s);
+  }
+  .deck {
+    gap: var(--m);
+  }
+  .zoom {
+    gap: 0;
+  }
+  .zoom button {
+    padding: var(--s);
+    font-size: 12px;
+  }
+  .zoom .flex {
+    display: block;
+  }
+  #zoom {
+    width: 84px;
+  }
+  .cut .flex {
+    display: none;
+  }
+  .cut .range {
+    font-size: 12px;
+  }
+  .cut {
+    gap: var(--s);
+  }
+  .cut button {
+    font-size: 13px;
+  }
+  .cut .small {
+    margin-left: auto;
+  }
+  .cut .listen {
+    margin-left: auto;
+  }
+  #summary {
+    width: 100%;
+    justify-content: start;
+  }
+  .switch input {
+    width: 30px;
+    height: 18px;
+  }
+  .switch input:before {
+    width: 12px;
+    height: 12px;
+  }
+  .switch input:checked:before {
+    transform: translateX(12px);
+  }
+  .actions {
+    justify-content: space-between;
+  }
+  #tabs button {
+    max-width: 180px;
+  }
+  .brand {
+    display: none;
+  }
+  .transport {
+    padding: var(--g) 0;
+  }
+}
+
+#draftNote {
+  color: var(--green);
+  font-size: 12px;
+}
+#draftNote.warning {
+  color: var(--red);
+  font-weight: 550;
+}
+#restoreAll {
+  font-size: 13px;
+  min-height: 30px;
+  padding: var(--s) var(--x);
+}
+#navRow {
+  justify-content: space-between;
+  gap: var(--m);
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line2);
+  padding: var(--m) 0;
+}
+#navRow .go {
+  gap: var(--s);
+  font-size: 13px;
+}
+#goto {
+  width: 106px;
+  font-size: 13px;
+  text-align: center;
+  padding: var(--s);
+  height: 32px;
+  background: var(--track);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+#navRow button,
+#navRow select {
+  min-height: 32px;
+  font-size: 13px;
+  padding: var(--s) var(--x);
+}
+
+#navRow .go button {
+  color: var(--blue);
+  background: var(--soft);
+  border-color: transparent;
+}
+#navRow .go button:hover {
+  background: var(--line2);
+}
+#draftNote:empty {
+  display: none;
+}
+@media (max-width: 770px) {
+  #navRow {
+    gap: var(--x);
+  }
+  #navRow .go {
+    flex: 1;
+  }
+  #draftNote {
+    width: 100%;
+  }
+  .cut .flex {
+    flex-basis: 0;
+  }
+  #restoreAll {
+    margin-left: auto;
+  }
+}
+@media (max-width: 540px) {
+  #navRow .go span {
+    display: none;
+  }
+  #goto {
+    width: 92px;
+  }
+  #navRow button,
+  #navRow select {
+    font-size: 12px;
+  }
+  #draftNote {
+    font-size: 11px;
+  }
+  .cut .listen {
+    margin-left: 0;
+  }
+  #navRow .go {
+    flex: none;
+  }
+  #navRow {
+    padding: var(--x) 0;
+  }
+  #navRow .flex {
+    display: none;
+  }
+  #navRow #draftNote {
+    width: 100%;
+  }
+}
+</style>
+</head>
+<body>
+<header><div class="wrap row">
+ <div class="brand" data-icon="brand"></div><h1>WaveSnip</h1><div class="sep"></div>
+ <span class="row local small" data-icon="lock">仅在本机处理</span><div class="flex"></div>
+ <span id="status" role="status"></span>
+ <input id="choose" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" multiple hidden>
+ <button id="open" data-icon="plus">打开音频</button>
+ <button id="export" class="primary" data-icon="download" disabled>导出副本</button>
+</div></header>
+<main class="wrap">
+ <div id="message" role="alert" hidden></div>
+ <section id="empty" class="panel" data-icon="brand">
+  <h2 id="emptyTitle">打开录音开始剪辑</h2>
+  <p class="small" id="emptyTip">拖入或选择 MP3、WAV、M4A 等录音。可直接导出 WAV，使用本机启动器和 FFmpeg 还可导出 MP3。</p>
+  <button id="browse" class="primary" data-icon="folder">选择录音</button>
+ </section>
+ <div id="editor" hidden>
+  <div class="files">
+   <div id="tabs" role="group" aria-label="打开的录音"></div>
+   <div class="row">
+    <small class="meta" id="meta"></small><div class="sep"></div>
+    <button class="plain icon" id="undo" title="撤销删除操作 ⌘Z" data-icon="undo" disabled></button>
+    <button class="plain icon" id="redo" title="重做 ⇧⌘Z" data-icon="redo" disabled></button>
+   </div>
+  </div>
+  <section id="board" class="panel" aria-label="波形剪辑">
+   <div class="transport">
+    <div><div class="time"><span id="now">00:00</span><span id="fraction">.000</span></div>
+     <div class="duration">原音时长　<span id="duration" class="num"></span></div>
+    </div>
+    <div class="deck row">
+     <button class="plain icon" id="home" title="回到开头" data-icon="prev"></button>
+     <button class="plain icon" id="back" title="后退 5 秒" data-icon="back"></button>
+     <button id="play" title="播放 / 暂停（空格）" data-icon="play"></button>
+     <button class="plain icon" id="fwd" title="前进 5 秒" data-icon="fwd"></button>
+     <button class="plain icon" id="end" title="跳到末尾" data-icon="next"></button>
+    </div>
+    <div class="row settings">
+     <select id="speed" aria-label="试听倍速">
+      <option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="0.9">0.9×</option><option value="1" selected>1.0×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2.0×</option>
+     </select>
+     <label class="switch" title="关闭可听完整原音，不影响导出"><input id="skip" type="checkbox" role="switch" checked>跳过已删</label>
+    </div>
+   </div>
+   <div class="wavewrap">
+    <canvas id="wave" aria-label="原音波形。点击定位，拖动选择，左右键微调播放位置" tabindex="0"></canvas>
+    <div id="cursor" hidden></div><div id="hover" class="num" hidden></div>
+    <canvas id="mini" aria-label="全段波形，拖动蓝框移动可视范围" tabindex="0"></canvas>
+   </div>
+   <div class="zoom">
+    <span id="hint" class="hint">单击定位，拖动波形选取要删除的区间</span>
+    <span class="flex"></span><button id="less" data-icon="minus" class="icon plain" title="缩小波形"></button>
+    <input id="zoom" aria-label="波形缩放" type="range" min="0" max="100" value="0" step="1">
+    <button class="icon plain" id="more" data-icon="plus" title="放大波形"></button>
+    <button id="fitSel" class="plain" disabled>放大选区</button>
+    <button id="fit" class="plain" data-icon="fit">全览</button>
+   </div>
+   <div id="navRow" class="row">
+    <div class="row go"><span class="small">原音定位</span>
+     <input id="goto" type="text" aria-label="跳转到原音时间" placeholder="分:秒.毫秒" spellcheck="false" autocomplete="off">
+     <button id="go">跳转</button>
+    </div>
+    <span class="flex"></span><span id="draftNote" role="status"></span>
+   </div>
+   <div class="edit">
+    <div class="mark"><button id="markA" data-icon="markA" title="按 I 标起点">标起点 <kbd class="k">I</kbd></button>
+     <input id="a" aria-label="起点时间" type="text" autocomplete="off" spellcheck="false" placeholder="00:00.000" title="输入 分:秒.毫秒 或总秒数，上下键微调"></div>
+    <span class="dash small">—</span>
+    <div class="mark"><button id="markB" data-icon="markB" title="按 O 标终点">标终点 <kbd class="k">O</kbd></button>
+     <input id="b" aria-label="终点时间" type="text" autocomplete="off" spellcheck="false" placeholder="00:00.000" title="输入 分:秒.毫秒 或总秒数，上下键微调"></div>
+    <span id="selLength" class="num small"></span><span class="flex"></span>
+    <div class="actions">
+     <button id="clear" class="plain" disabled>取消选择</button>
+     <button id="hear" data-icon="headphones" disabled>试听选区</button>
+     <button id="remove" data-icon="cut" disabled>删除选区</button>
+    </div>
+   </div>
+  </section>
+  <section id="cutsPanel" class="panel" aria-label="已删除的区间">
+   <div class="row top"><h2>已删除区间</h2><span id="count" class="count">0</span><button class="plain" id="restoreAll" hidden>恢复全部</button><span class="flex"></span>
+    <div id="summary">已删 <b id="goneTime"></b><span class="sep"></span>导出时长 <b id="finalTime"></b></div>
+   </div>
+   <div id="blank" data-icon="cut">还没有删除区间。删除后可以试听接缝，也可以单独恢复。</div>
+   <div id="list"></div>
+  </section>
+  <footer class="row"><span>原文件保持不变，导出会保留所有未删除的声音。</span><div class="flex"></div>
+   <span class="keys"><kbd class="k">空格</kbd> 播放 / 暂停 <kbd class="k">I</kbd> 起点 <kbd class="k">O</kbd> 终点 <kbd class="k">⌫</kbd> 删除 <kbd class="k">⌘ Z</kbd> 撤销</span></footer>
+ </div>
+</main>
+<div id="drop" hidden>松开以打开录音</div>
+<dialog id="adjust" aria-labelledby="adjustTitle">
+ <h2 id="adjustTitle">调整删除区间</h2>
+ <p class="small">按原音时间调整边界。重叠的区间会自动合并。</p>
+ <div class="row"><input id="from" type="text" aria-label="已删区间起点" spellcheck="false" autocomplete="off">至<input id="to" type="text" aria-label="已删区间终点" spellcheck="false" autocomplete="off"></div>
+ <p id="adjustError" role="alert" hidden></p>
+ <div class="row"><button id="sample" class="plain">试听原音</button><button id="cancelAdjust">取消</button><button id="confirmAdjust" class="primary">应用</button></div>
+</dialog>
+<dialog id="save" aria-labelledby="saveTitle">
+ <h2 id="saveTitle">导出剪辑副本</h2>
+ <p id="saveText"></p>
+ <div class="row"><input id="filename" aria-label="文件名" maxlength="100" spellcheck="false"><select id="format" aria-label="导出格式"><option value="wav">WAV</option><option value="mp3">MP3</option></select></div>
+ <p class="small" id="formatTip"></p><p id="error" role="alert" hidden></p>
+ <div class="row"><button id="cancel">取消</button><button class="primary" id="download" data-icon="download">下载副本</button></div>
+</dialog>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const paths = {
+  brand: 'M3 10v4M7.5 6v12M12 2v20M16.5 8v8M21 5v14',
+  lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
+  plus: 'M5 12h14M12 5v14',
+  minus: 'M5 12h14',
+  download: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+  folder: 'M3 19V5h7l2 3h9v11H3z',
+  undo: 'M4 10h10a6 6 0 0 1 0 12h-3M4 10l6-6m-6 6 6 6',
+  redo: 'M20 10H10a6 6 0 0 0 0 12h3M20 10l-6-6m6 6-6 6',
+  prev: 'M5 5v14M19 5 9 12l10 7z',
+  next: 'M19 5v14M5 5l10 7-10 7z',
+  play: 'M6 3.5 21 12 6 20.5z',
+  pause: 'M6 4h3v16H6zM15 4h3v16h-3z',
+  back: 'M3 10a9 9 0 1 1 2 8M3 4v6h6M15 9h-4v3h2a2 2 0 0 1 0 4h-2',
+  fwd: 'M21 10a9 9 0 1 0-2 8M21 4v6h-6M14 9h-4v3h2a2 2 0 0 1 0 4h-2',
+  markA: 'M6 3v18M7 4h11l-3 4 3 4H7',
+  markB: 'M18 3v18M17 4H6l3 4-3 4h11',
+  fit: 'M8 4H4v16h4M16 4h4v16h-4M8 12h8',
+  headphones: 'M3 15v-3a9 9 0 0 1 18 0v3M3 14h4v7H5a2 2 0 0 1-2-2zM21 14h-4v7h2a2 2 0 0 0 2-2z',
+  cut: 'M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM8 8l12 12M8 16 20 4',
+  file: 'M5 3h9l5 5v13H5zM14 3v5h5M8 14v2m4-5v8m4-6v3',
+  restore: 'M4 11a8 8 0 1 1 2 7M4 5v6h6M12 8v5l3 1',
+};
+function icon(k) {
+  const ns = 'http://www.w3.org/2000/svg',
+    s = document.createElementNS(ns, 'svg'),
+    p = document.createElementNS(ns, 'path');
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('aria-hidden', 'true');
+  p.setAttribute('d', paths[k]);
+  s.append(p);
+  return s;
+}
+for (const el of document.querySelectorAll('[data-icon]')) {
+  el.prepend(icon(el.dataset.icon));
+  if (el.title && !el.textContent.trim()) el.setAttribute('aria-label', el.title);
+}
+const SR = 48000,
+  fmt = (t, d = 3) => {
+    const scale = 10 ** d,
+      n = Math.round(Math.max(0, t) * scale),
+      sec = Math.floor(n / scale);
+    return (
+      String(Math.floor(sec / 60)).padStart(2, '0') +
+      ':' +
+      String(sec % 60).padStart(2, '0') +
+      (d ? '.' + String(n % scale).padStart(d, '0') : '')
+    );
+  };
+const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+const cap = (n) => clamp(Math.round(n * SR) / SR, 0, D());
+const sign = (msg = '') => {
+  $('message').textContent = msg;
+  $('message').hidden = !msg;
+};
+function say(msg) {
+  $('status').textContent = msg;
+}
+function element(tag, cls, txt) {
+  const e = document.createElement(tag);
+  e.className = cls;
+  e.textContent = txt;
+  return e;
+}
+const local =
+  location.protocol === 'http:' &&
+  location.hostname === '127.0.0.1' &&
+  /^\/[A-Za-z0-9_-]{30}\/$/.test(location.pathname);
+const tracks = [],
+  wave = $('wave'),
+  mini = $('mini');
+let ctx = null,
+  T = null,
+  mode = '',
+  plan = [],
+  nodes = [],
+  playStart = 0,
+  playRate = 1,
+  playSpan = 0,
+  raf = 0,
+  gen = 0,
+  ab = [null, null],
+  drag = null,
+  panning = false,
+  mp3 = false,
+  loading = false,
+  working = false,
+  following = true;
+const D = () => T.buffer.duration,
+  position = () => T.pos,
+  valid = () => ab[0] != null && ab[1] != null && ab[1] > ab[0];
+const css = getComputedStyle(document.documentElement),
+  color = (name) => css.getPropertyValue('--' + name).trim();
+const palette = Object.fromEntries(
+  [
+    'blue',
+    'muted',
+    'bar',
+    'track',
+    'peak',
+    'line',
+    'line2',
+    'mid',
+    'sub',
+    'red',
+    'rose',
+    'card',
+    'pointer',
+    'ink',
+    'soft',
+  ].map((k) => [k, color(k)]),
+);
+// One draft per audio fingerprint. Reopening a file uses only the time ranges, never stored sound.
+function draftStatus(t) {
+  if (T !== t) return;
+  const msg =
+    t.failure ||
+    (t.writing ? '正在保存…' : t.dirty ? '剪辑待保存' : t.revision ? '已保存到本机' : '剪辑自动保存');
+  $('draftNote').textContent = msg;
+  $('draftNote').classList.toggle('warning', !!t.failure);
+  $('draftNote').title = t.failure || '保留选区、已删区间和编辑时的位置。未保存音频副本。';
+}
+const frameIndex = (t) => (t === null ? null : Math.round(t * SR));
+const draftKey = (t) => 'wavesnip.v1:' + t.id;
+async function restoreDraft(t, frames) {
+  if (t.initialized) return;
+  t.initialized = true;
+  t.frames = frames;
+  t.revision = 0;
+  try {
+    if (!t.id) throw Error();
+    let record;
+    if (local) {
+      const resp = await fetch('draft/' + t.id, { cache: 'no-store' });
+      if (!resp.ok) throw Error();
+      record = await resp.json();
+    } else record = JSON.parse(localStorage.getItem(draftKey(t)) || 'null');
+    if (!record || !record.revision) return;
+    const ok = (n) => Number.isInteger(n) && n >= 0 && n <= frames;
+    if (
+      !Number.isSafeInteger(record.revision) ||
+      record.revision < 1 ||
+      record.frames !== frames ||
+      !ok(record.position) ||
+      !Array.isArray(record.cuts) ||
+      record.cuts.length > 5000 ||
+      !Array.isArray(record.selection) ||
+      record.selection.length !== 2 ||
+      !record.selection.every((x) => x === null || ok(x))
+    )
+      throw Error();
+    let end = -1;
+    for (const p of record.cuts) {
+      if (
+        !Array.isArray(p) ||
+        p.length !== 2 ||
+        !p.every(ok) ||
+        p[0] <= end ||
+        p[1] <= p[0] ||
+        (p[0] === 0 && p[1] === frames)
+      )
+        throw Error();
+      end = p[1];
+    }
+    t.revision = record.revision;
+    t.cuts = record.cuts.map(([a, b]) => [a / SR, b / SR]);
+    t.sel = record.selection.map((n) => (n === null ? null : n / SR));
+    t.pos = record.position / SR;
+    t.restored = true;
+  } catch {
+    t.failure = '无法读取草稿，请导出副本';
+    t.blocked = true;
+  }
+}
+function dirtyDraft(flush = false) {
+  if (!T) return;
+  const t = T;
+  t.sel = ab.slice();
+  t.dirty = true;
+  clearTimeout(t.timer);
+  draftStatus(t);
+  if (flush) writeDraft(t);
+  else t.timer = setTimeout(() => writeDraft(t), 220);
+}
+async function writeDraft(t) {
+  if (!t.dirty || t.writing || t.blocked) return;
+  t.writing = true;
+  t.failure = '';
+  draftStatus(t);
+  try {
+    do {
+      t.dirty = false;
+      const data = {
+        revision: t.revision,
+        frames: t.frames,
+        position: frameIndex(t.pos),
+        cuts: t.cuts.map((p) => p.map(frameIndex)),
+        selection: t.sel.map(frameIndex),
+      };
+      const body = JSON.stringify(data);
+      if (local) {
+        const resp = await fetch('draft/' + t.id, {
+          method: 'POST',
+          body,
+          headers: { 'Content-Type': 'application/json' },
+          keepalive: body.length < 30000,
+        });
+        if (resp.status === 409) {
+          t.blocked = true;
+          throw Error('conflict');
+        }
+        if (!resp.ok) throw Error();
+        t.revision = (await resp.json()).revision;
+      } else {
+        const latest = JSON.parse(localStorage.getItem(draftKey(t)) || 'null');
+        if ((latest?.revision || 0) !== t.revision) {
+          t.blocked = true;
+          throw Error('conflict');
+        }
+        data.revision++;
+        localStorage.setItem(draftKey(t), JSON.stringify(data));
+        t.revision = data.revision;
+      }
+    } while (t.dirty);
+  } catch (err) {
+    t.dirty = true;
+    t.failure =
+      err.message === 'conflict' ? '其他窗口已更新草稿，请先导出副本' : '草稿保存失败，请导出副本';
+  } finally {
+    t.writing = false;
+    draftStatus(t);
+  }
+}
+function flushChanges() {
+  for (const t of tracks) if (t.dirty) writeDraft(t);
+}
+window.addEventListener('pagehide', flushChanges);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) flushChanges();
+});
+
+function locate(sec) {
+  sign();
+  jump(sec, false);
+  zoomTo(Math.min(35, D()), sec, 0.12);
+}
+function parseTime(value) {
+  const raw = value.trim().replace('：', ':'),
+    parts = raw.split(':');
+  if (!/^\d+(?::\d{1,2})?(?:\.\d{1,3})?$/.test(raw) || (parts.length === 2 && Number(parts[1]) >= 60))
+    return NaN;
+  return parts.reduce((a, v) => 60 * a + Number(v), 0);
+}
+$('go').onclick = () => {
+  const t = parseTime($('goto').value);
+  if (!Number.isFinite(t) || t > D() + 0.00051) {
+    sign('请输入原音范围内的时间，例如 00:15 或 15.5。');
+    return;
+  }
+  locate(t);
+  $('goto').value = fmt(t);
+  $('goto').blur();
+};
+$('goto').onkeydown = (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    $('go').click();
+  }
+};
+function merged(ranges) {
+  const cuts = [];
+  for (const [a, b] of ranges.slice().sort((x, y) => x[0] - y[0])) {
+    const last = cuts.at(-1);
+    if (last && a <= last[1]) last[1] = Math.max(b, last[1]);
+    else if (b > a) cuts.push([a, b]);
+  }
+  return cuts;
+}
+function kept(start = 0, stop = D(), cuts = T.cuts) {
+  let head = start;
+  const out = [];
+  for (const [a, b] of cuts) {
+    if (b <= head) continue;
+    if (a >= stop) break;
+    if (a > head) out.push([head, a]);
+    head = Math.max(head, b);
+  }
+  if (head < stop) out.push([head, stop]);
+  return out;
+}
+const spanOf = (ranges) => ranges.reduce((v, [a, b]) => v + b - a, 0);
+function readPos() {
+  if (!mode) return T.pos;
+  const offset = clamp((ctx.currentTime - playStart) * playRate, 0, playSpan);
+  for (const p of plan) if (offset < p.at + p.b - p.a) return p.a + offset - p.at;
+  return plan.at(-1).b;
+}
+function halt() {
+  if (!mode) return;
+  T.pos = cap(readPos());
+  mode = '';
+  cancelAnimationFrame(raf);
+  for (const n of nodes) {
+    n.onended = null;
+    try {
+      n.stop();
+    } catch {}
+    n.disconnect();
+  }
+  nodes = [];
+  plan = [];
+  transport();
+}
+function transport() {
+  $('play').replaceChildren(icon(mode ? 'pause' : 'play'));
+  $('play').setAttribute('aria-label', mode ? '暂停' : '播放');
+  $('sample').textContent = mode === 'bounds' ? '停止试听' : '试听原音';
+  $('hear').lastChild.textContent = mode === 'range' ? '停止试听' : '试听选区';
+  updateClock();
+}
+function audioContext() {
+  if (!ctx) ctx = new AudioContext();
+  if (ctx.state !== 'running') ctx.resume().catch(() => sign('播放未能启动，请重新点击播放。'));
+  return ctx;
+}
+function schedule(parts, kind) {
+  halt();
+  if (!parts.length) return;
+  audioContext();
+  mode = kind;
+  playRate = Number($('speed').value);
+  playSpan = 0;
+  playStart = ctx.currentTime + 0.018;
+  for (const [a, b] of parts) {
+    const source = ctx.createBufferSource();
+    source.buffer = T.buffer;
+    source.playbackRate.value = playRate;
+    source.connect(ctx.destination);
+    plan.push({ a, b, at: playSpan });
+    source.start(playStart + playSpan / playRate, a, b - a);
+    nodes.push(source);
+    playSpan += b - a;
+  }
+  nodes.at(-1).onended = () => {
+    if (!mode) return;
+    const endpoint = plan.at(-1).b;
+    halt();
+    T.pos = endpoint;
+    reveal(endpoint);
+    draw();
+  };
+  T.pos = parts[0][0];
+  following = true;
+  transport();
+  tick();
+}
+function startAt(t) {
+  const cuts = $('skip').checked ? T.cuts : [];
+  const ranges = kept(t, D(), cuts);
+  schedule(ranges.length ? ranges : kept(0, D(), cuts), 'main');
+}
+function jump(t, continuePlay = !!mode) {
+  halt();
+  T.pos = cap(t);
+  following = true;
+  reveal(T.pos);
+  draw();
+  updateClock();
+  if (continuePlay && T.pos < D()) startAt(T.pos);
+}
+function tick() {
+  if (!mode) return;
+  T.pos = readPos();
+  updateClock();
+  if (!drag && !panning && following && reveal(T.pos)) draw();
+  else if (!drag && ab[0] != null && ab[1] == null) drawWave();
+  raf = requestAnimationFrame(tick);
+}
+function updateClock() {
+  const text = fmt(T.pos);
+  $('now').textContent = text.slice(0, -4);
+  $('fraction').textContent = text.slice(-4);
+  const x = ((T.pos - T.left) * wave.clientWidth) / T.width;
+  $('cursor').hidden = x < 0 || x > wave.clientWidth;
+  $('cursor').style.transform = 'translateX(' + Math.round(x) + 'px)';
+}
+function reveal(t) {
+  if (t < T.left || t > T.left + T.width) {
+    T.left = clamp(t - T.width * 0.16, 0, D() - T.width);
+    return true;
+  }
+  return false;
+}
+
+// Build a peak pyramid once. Only the visible pixels are drawn on edits.
+const BLOCK = 96;
+function peaks(buffer) {
+  const bands = [new Float32Array(Math.ceil(buffer.length / BLOCK))];
+  for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+    const src = buffer.getChannelData(ch),
+      band = bands[0];
+    for (let i = 0; i < band.length; i++) {
+      let pk = band[i],
+        stop = Math.min((i + 1) * BLOCK, src.length);
+      for (let j = i * BLOCK; j < stop; j++) pk = Math.max(pk, Math.abs(src[j]));
+      band[i] = pk;
+    }
+  }
+  while (bands.at(-1).length > 1) {
+    const a = bands.at(-1),
+      b = new Float32Array(Math.ceil(a.length / 2));
+    for (let j = 0; j < b.length; j++) b[j] = Math.max(a[j * 2], a[j * 2 + 1] || 0);
+    bands.push(b);
+  }
+  return bands;
+}
+function prepare(c) {
+  const w = c.clientWidth,
+    h = c.clientHeight,
+    ratio = window.devicePixelRatio || 1;
+  if (c.width !== Math.round(w * ratio) || c.height !== Math.round(h * ratio)) {
+    c.width = Math.round(w * ratio);
+    c.height = Math.round(h * ratio);
+  }
+  const g = c.getContext('2d');
+  g.setTransform(ratio, 0, 0, ratio, 0, 0);
+  g.clearRect(0, 0, w, h);
+  return { g, w, h };
+}
+function bars(g, w, h, top, left, len, step, ink) {
+  const units = (((len * SR) / BLOCK) * step) / w;
+  const level = clamp(Math.floor(Math.log2(Math.max(1, units))) - 1, 0, T.peaks.length - 1),
+    vals = T.peaks[level];
+  const bin = SR / (BLOCK * 2 ** level),
+    max = Math.max(0.02, T.peaks.at(-1)[0]);
+  g.fillStyle = ink;
+  for (let x = 0; x < w; x += step) {
+    let v = 0,
+      lo = Math.floor((left + (x / w) * len) * bin),
+      hi = Math.min(vals.length, Math.ceil((left + ((x + step) / w) * len) * bin));
+    for (let i = lo; i < hi; i++) v = Math.max(v, vals[i]);
+    const radius = Math.max(0.65, h * 0.46 * Math.pow(v / max, 0.69));
+    g.fillRect(x, top + h / 2 - radius, step === 1 ? 1 : step - 0.85, 2 * radius);
+  }
+}
+function drawWave() {
+  const { g, w, h } = prepare(wave);
+  if (!w) return;
+  const { width: len, left } = T,
+    xOf = (t) => Math.round(((t - left) / len) * w),
+    top = 31;
+  const pitch = (len * (len < 10 ? 98 : 78)) / w;
+  const major =
+    [
+      0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 15, 20, 30, 60, 120, 180, 300, 600, 900, 1800, 3600, 7200,
+    ].find((n) => n >= pitch) || 10800;
+  g.font = '11px Menlo, monospace';
+  g.textBaseline = 'middle';
+  for (let j = Math.ceil(left / major - 1e-8) - 1; j * major <= left + len; j++) {
+    const t = j * major,
+      x = xOf(t);
+    if (x >= 0 && x <= w) {
+      g.fillStyle = palette.line2;
+      g.fillRect(x, top, 1, h - top);
+      const label = fmt(t, major < 1 ? 2 : 0);
+      g.fillStyle = palette.muted;
+      if (x < w - g.measureText(label).width - 3 || w - x < 3)
+        g.fillText(label, clamp(x + 5, 4, w - g.measureText(label).width - 4), 14);
+    }
+    g.fillStyle = palette.mid;
+    for (let i = 0; i < 5; i++) g.fillRect(xOf(t + (i * major) / 5), top - (i ? 5 : 10), 1, i ? 5 : 10);
+  }
+  g.fillStyle = palette.line;
+  g.fillRect(0, top, w, 1);
+  g.fillRect(0, (top + h) / 2, w, 1);
+  const stride = len > 180 ? 2 : 3;
+  bars(g, w, h - top, top, left, len, stride, palette.bar);
+  for (const [a, b] of T.cuts) {
+    if (a > left + len || b < left) continue;
+    const l = Math.max(0, xOf(a)),
+      r = Math.max(l + 2, Math.min(w, xOf(b)));
+    g.save();
+    g.beginPath();
+    g.rect(l, top, r - l, h - top);
+    g.clip();
+    g.fillStyle = 'rgba(255,236,232,.84)';
+    g.fillRect(l, top, r - l, h - top);
+    g.strokeStyle = 'rgba(200,65,45,.17)';
+    g.beginPath();
+    for (let x = l - h; x < r; x += 10) {
+      g.moveTo(x, h);
+      g.lineTo(x + h - top, top);
+    }
+    g.stroke();
+    g.fillStyle = palette.red;
+    g.fillRect(l, top, r - l, 3);
+    if (r - l > 60) {
+      g.font = '12px -apple-system, sans-serif';
+      g.textAlign = 'center';
+      g.fillText('已删除', (l + r) / 2, top + 17);
+    }
+    g.restore();
+  }
+  let [a, b] = ab;
+  if (a !== null && b === null && T.pos > a) b = T.pos;
+  if (a !== null && b !== null) {
+    const x = xOf(Math.min(a, b)),
+      y = xOf(Math.max(a, b));
+    g.fillStyle = 'rgba(49,91,234,.15)';
+    g.fillRect(x, top, y - x, h - top);
+    g.fillStyle = palette.blue;
+    g.fillRect(x, h - 3, y - x, 3);
+  }
+  ab.forEach((t, k) => {
+    if (t === null || t < left || t > left + len) return;
+    const x = clamp(xOf(t), 1, w - 1),
+      handle = clamp(x - 6, 0, w - 12);
+    g.fillStyle = palette.blue;
+    g.fillRect(x - 1, top, 2, h - top);
+    g.beginPath();
+    g.roundRect(handle, top + 4, 12, 29, 4);
+    g.fill();
+    g.fillStyle = palette.card;
+    g.fillRect(handle + 4, top + 12, 1, 13);
+    g.fillRect(handle + 7, top + 12, 1, 13);
+  });
+}
+function drawMini() {
+  const { g, w, h } = prepare(mini);
+  if (!w) return;
+  const l = (w * T.left) / D(),
+    r = l + (w * T.width) / D();
+  bars(g, w, h - 6, 3, 0, D(), 2, palette.peak);
+  g.fillStyle = 'rgba(235,239,247,.67)';
+  g.fillRect(0, 0, l, h);
+  g.fillRect(r, 0, w - r, h);
+  for (const [a, b] of T.cuts) {
+    g.fillStyle = 'rgba(212,66,54,.6)';
+    g.fillRect((a / D()) * w, 0, Math.max(1, ((b - a) * w) / D()), h);
+  }
+  g.fillStyle = 'rgba(49,91,234,.08)';
+  g.fillRect(l, 0, r - l, h);
+  g.strokeStyle = palette.blue;
+  g.strokeRect(l + 0.5, 0.5, Math.max(1, r - l - 1), h - 1);
+  g.fillStyle = palette.blue;
+  for (const x of [l, r - 4]) g.fillRect(x, 0, 4, h);
+}
+const minZoom = () => Math.min(1, D());
+function draw() {
+  if (!T || !T.buffer) return;
+  drawWave();
+  drawMini();
+  updateClock();
+  const z = D() > 1 ? (100 * Math.log(D() / T.width)) / Math.log(D()) : 0;
+  $('zoom').value = z;
+  $('less').disabled = $('fit').disabled = T.width >= D();
+  $('more').disabled = T.width <= minZoom();
+}
+function zoomTo(len, focus = T.pos, point = 0.5) {
+  T.width = clamp(len, minZoom(), D());
+  T.left = clamp(focus - point * T.width, 0, D() - T.width);
+  following = false;
+  draw();
+}
+function zoomBy(amount) {
+  const center = valid() ? (ab[0] + ab[1]) / 2 : T.pos;
+  zoomTo(
+    T.width * amount,
+    center >= T.left && center <= T.left + T.width ? center : T.left + T.width / 2,
+  );
+}
+function selectTimes(a, b, persist = true) {
+  ab = [a, b];
+  const yes = valid();
+  for (const [i, id] of ['a', 'b'].entries()) $(id).value = ab[i] === null ? '' : fmt(ab[i]);
+  $('selLength').textContent = yes ? (b - a).toFixed(3) + ' s' : '';
+  $('clear').disabled = a === null && b === null;
+  $('hear').disabled = $('remove').disabled = $('fitSel').disabled = !yes;
+  $('hint').textContent = yes
+    ? '蓝色为选区，拖动两端微调时间'
+    : a !== null && b === null
+      ? '播放到结束位置，按 O 标终点'
+      : a === null && b !== null
+        ? '请选择起点'
+        : a !== null
+          ? '终点要晚于起点'
+          : '单击定位，拖动波形选取要删除的区间';
+  drawWave();
+  if (persist) dirtyDraft();
+}
+function mark(i) {
+  const t = cap(readPos());
+  sign();
+  const [a, b] = ab;
+  if (!i) {
+    selectTimes(t, null);
+    say('已标记起点');
+  } else if (a !== null && t <= a) {
+    sign('终点需晚于起点，请向后播放或定位。');
+    return;
+  } else {
+    selectTimes(a ?? 0, t);
+    say('已标记终点');
+  }
+  following = true;
+  reveal(t);
+  draw();
+}
+function inputTime(i, e, step = 0) {
+  const el = e.target,
+    s = el.value.trim(),
+    seconds = parseTime(s);
+  if (!s && !step) {
+    const sel = ab.slice();
+    sel[i] = null;
+    selectTimes(...sel);
+    return;
+  }
+  if (s && !Number.isFinite(seconds)) {
+    sign('时间请填写 01:23.450 或总秒数，例如 83.45。');
+    el.value = ab[i] === null ? '' : fmt(ab[i]);
+    return;
+  }
+  const t = (s ? seconds : T.pos) + step;
+  if (!step && t > D() + 0.00051) {
+    sign('输入的时间超过原音时长。');
+    el.value = ab[i] === null ? '' : fmt(ab[i]);
+    return;
+  }
+  sign();
+  const next = ab.slice();
+  next[i] = cap(t);
+  selectTimes(...next);
+  reveal(next[i]);
+  draw();
+}
+for (const [i, id] of ['a', 'b'].entries()) {
+  $(id).onchange = (e) => inputTime(i, e);
+  $(id).onkeydown = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      e.target.blur();
+    }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      inputTime(i, e, (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 0.01 : 0.1));
+    }
+  };
+}
+const loc = (el, e) => {
+  const rect = el.getBoundingClientRect();
+  return clamp((e.clientX - rect.left) / rect.width, 0, 1);
+};
+const point = (e) => cap(T.left + loc(wave, e) * T.width);
+function onEdge(t) {
+  let best = (12 * T.width) / wave.clientWidth,
+    idx = -1;
+  ab.forEach((v, i) => {
+    if (v !== null && Math.abs(v - t) < best) {
+      best = Math.abs(v - t);
+      idx = i;
+    }
+  });
+  return idx;
+}
+wave.onpointerdown = (e) => {
+  if (!e.isPrimary || e.button !== 0) return;
+  wave.setPointerCapture(e.pointerId);
+  $('hover').hidden = true;
+  sign();
+  const t = point(e);
+  drag = { anchor: t, x: e.clientX, edge: onEdge(t), moved: false, sel: ab.slice() };
+};
+wave.onpointermove = (e) => {
+  const t = point(e);
+  if (!drag) {
+    wave.style.cursor = onEdge(t) >= 0 ? 'ew-resize' : 'crosshair';
+    $('hover').hidden = false;
+    $('hover').textContent = fmt(t);
+    $('hover').style.left = clamp(loc(wave, e) * wave.clientWidth - 42, 0, wave.clientWidth - 90) + 'px';
+    return;
+  }
+  if (!drag.moved && Math.abs(e.clientX - drag.x) < 3) return;
+  drag.moved = true;
+  if (drag.edge !== -1) {
+    const s = drag.sel.slice();
+    s[drag.edge] = t;
+    if (s.every((n) => n != null) && s[1] < s[0]) s.reverse();
+    selectTimes(...s);
+  } else selectTimes(Math.min(t, drag.anchor), Math.max(t, drag.anchor));
+};
+wave.onpointerup = (e) => {
+  if (!drag) return;
+  const prior = drag;
+  drag = null;
+  if (!prior.moved) jump(point(e));
+  else if (valid()) say('已选 ' + (ab[1] - ab[0]).toFixed(3) + ' 秒');
+};
+wave.onpointerleave = () => ($('hover').hidden = true);
+wave.onpointercancel = () => {
+  if (drag) selectTimes(...drag.sel);
+  drag = null;
+};
+let offset = 0;
+function pan(e) {
+  T.left = clamp(loc(mini, e) * D() - offset, 0, D() - T.width);
+  following = false;
+  draw();
+}
+mini.onpointerdown = (e) => {
+  if (!e.isPrimary || e.button !== 0) return;
+  const t = loc(mini, e) * D();
+  if (T.width >= D()) {
+    jump(t);
+    return;
+  }
+  offset = t >= T.left && t <= T.left + T.width ? t - T.left : T.width / 2;
+  panning = true;
+  mini.setPointerCapture(e.pointerId);
+  pan(e);
+};
+mini.onpointermove = (e) => {
+  if (panning) pan(e);
+};
+mini.onpointerup = mini.onpointercancel = () => {
+  panning = false;
+};
+wave.addEventListener(
+  'wheel',
+  (e) => {
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      zoomTo(T.width * Math.exp(e.deltaY * 0.01), point(e), loc(wave, e));
+    } else if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+      e.preventDefault();
+      T.left = clamp(T.left + (e.deltaX * T.width) / wave.clientWidth, 0, D() - T.width);
+      following = false;
+      draw();
+    }
+  },
+  { passive: false },
+);
+$('more').onclick = () => zoomBy(0.5);
+$('less').onclick = () => zoomBy(2);
+$('zoom').oninput = (e) => zoomBy(D() / Math.max(1, D()) ** (+e.target.value / 100) / T.width);
+$('fit').onclick = () => zoomTo(D());
+$('fitSel').onclick = () => {
+  if (valid()) zoomTo((ab[1] - ab[0]) * 1.25, (ab[0] + ab[1]) / 2);
+};
+$('markA').onclick = () => mark(0);
+$('markB').onclick = () => mark(1);
+$('clear').onclick = () => {
+  sign();
+  selectTimes(null, null);
+};
+$('play').onclick = () => (mode ? halt() : startAt(T.pos));
+$('home').onclick = () => jump(0);
+$('end').onclick = () => jump(D());
+$('fwd').onclick = () => jump(readPos() + 5);
+$('back').onclick = () => jump(readPos() - 5);
+$('hear').onclick = () => {
+  if (mode === 'range') halt();
+  else if (valid()) schedule([ab.slice()], 'range');
+};
+$('skip').onchange = () => {
+  if (mode) startAt(readPos());
+  say($('skip').checked ? '试听剪辑效果' : '试听完整原音');
+};
+$('speed').onchange = () => {
+  if (!mode) return;
+  const t = readPos(),
+    rest = plan.filter((p) => p.b > t).map((p) => [Math.max(t, p.a), p.b]);
+  if (rest.length) schedule(rest, mode);
+};
+let adjusting = -1;
+function editBounds(i) {
+  halt();
+  adjusting = i;
+  const [a, b] = T.cuts[i];
+  $('from').value = fmt(a);
+  $('to').value = fmt(b);
+  $('adjustError').hidden = true;
+  $('adjust').showModal();
+}
+function readBounds() {
+  const [a, b] = ['from', 'to'].map((id, j) => {
+    const raw = $(id).value.trim(),
+      old = T.cuts[adjusting][j];
+    return raw === fmt(old) ? old : parseTime(raw);
+  });
+  if (!Number.isFinite(a) || !Number.isFinite(b) || b > D() + 0.00051 || cap(a) >= cap(b)) {
+    $('adjustError').textContent = '请在原音时长内填写起止时间，终点要晚于起点。';
+    $('adjustError').hidden = false;
+    return null;
+  }
+  $('adjustError').hidden = true;
+  return [cap(a), cap(b)];
+}
+$('sample').onclick = () => {
+  if (mode === 'bounds') {
+    halt();
+    return;
+  }
+  const span = readBounds();
+  if (span) schedule([span], 'bounds');
+};
+$('confirmAdjust').onclick = () => {
+  const values = readBounds();
+  if (!values) return;
+  const next = merged(T.cuts.map((v, i) => (i === adjusting ? values : v)));
+  if (!kept(0, D(), next).length) {
+    $('adjustError').textContent = '至少保留一段声音。';
+    $('adjustError').hidden = false;
+    return;
+  }
+  halt();
+  $('adjust').close();
+  jump(values[0], false);
+  commit(next, '删除区间已调整');
+};
+$('cancelAdjust').onclick = () => $('adjust').close();
+$('adjust').onclose = () => {
+  if (mode === 'bounds') halt();
+  adjusting = -1;
+};
+function describeCuts() {
+  const keptSeconds = spanOf(kept());
+  $('count').textContent = T.cuts.length;
+  $('restoreAll').hidden = !T.cuts.length;
+  $('goneTime').textContent = fmt(D() - keptSeconds);
+  $('finalTime').textContent = fmt(keptSeconds);
+  $('undo').disabled = !T.past.length;
+  $('redo').disabled = !T.future.length;
+  $('blank').hidden = !!T.cuts.length;
+  $('list').replaceChildren();
+  T.cuts.forEach(([a, b], i) => {
+    const el = element('div', 'cut', '');
+    const range = element('button', 'plain range', fmt(a) + ' – ' + fmt(b));
+    range.title = '定位到这个区间';
+    range.onclick = () => {
+      jump(a, false);
+      selectTimes(a, b);
+      zoomTo(Math.max(4, (b - a) * 1.5), (a + b) / 2);
+    };
+    const preview = element(
+      'button',
+      'listen',
+      a === 0 ? '试听开头' : b === D() ? '试听结尾' : '试听接缝',
+    );
+    preview.prepend(icon('headphones'));
+    preview.onclick = () => {
+      const l = Math.max(T.cuts[i - 1]?.[1] ?? 0, a - 2.5),
+        r = Math.min(T.cuts[i + 1]?.[0] ?? D(), b + 2.5);
+      const parts = kept(l, r);
+      zoomTo(Math.max(6, (r - l) * 1.1), (r + l) / 2);
+      schedule(parts, 'join');
+    };
+    const adjust = element('button', 'plain', '调整');
+    adjust.onclick = () => editBounds(i);
+    adjust.setAttribute('aria-label', '调整区间 ' + fmt(a) + ' 至 ' + fmt(b));
+    const restore = element('button', 'plain', '恢复');
+    restore.prepend(icon('restore'));
+    restore.setAttribute('aria-label', '恢复区间 ' + fmt(a) + ' 至 ' + fmt(b));
+    restore.onclick = () =>
+      commit(
+        T.cuts.filter((_, j) => j !== i),
+        '已恢复该区间',
+      );
+    el.append(
+      element('span', 'index num', String(i + 1).padStart(2, '0')),
+      range,
+      element('span', 'small', (b - a).toFixed(3) + ' 秒'),
+      element('span', 'flex', ''),
+      preview,
+      adjust,
+      restore,
+    );
+    $('list').append(el);
+  });
+}
+function apply(next, note) {
+  const active = mode === 'main';
+  halt();
+  sign();
+  T.cuts = next;
+  selectTimes(null, null, false);
+  dirtyDraft(true);
+  describeCuts();
+  draw();
+  say(note);
+  if (active) {
+    const rest = kept(T.pos, D(), $('skip').checked ? T.cuts : []);
+    if (rest.length) schedule(rest, 'main');
+  }
+}
+function commit(next, note) {
+  T.past.push(T.cuts);
+  T.future = [];
+  apply(next, note);
+}
+function removeRange() {
+  if (!valid()) return;
+  const next = merged([...T.cuts, ab]);
+  if (kept(0, D(), next).length === 0) {
+    sign('至少需要保留一段声音，请缩小选区。');
+    return;
+  }
+  const delta = spanOf(next) - spanOf(T.cuts);
+  if (delta < 0.5 / SR) {
+    sign('这段已经标为删除。');
+    return;
+  }
+  commit(next, '已删除 ' + delta.toFixed(3) + ' 秒');
+}
+$('remove').onclick = removeRange;
+$('restoreAll').onclick = () => {
+  if (T.cuts.length) commit([], '已恢复全部区间，可撤销');
+};
+$('undo').onclick = () => {
+  if (T.past.length) {
+    T.future.push(T.cuts);
+    apply(T.past.pop(), '已撤销');
+  }
+};
+$('redo').onclick = () => {
+  if (T.future.length) {
+    T.past.push(T.cuts);
+    apply(T.future.pop(), '已重做');
+  }
+};
+function renderTabs() {
+  $('tabs').replaceChildren();
+  for (const t of tracks) {
+    const btn = element('button', t === T ? 'on' : '', '');
+    btn.setAttribute('aria-pressed', t === T ? 'true' : 'false');
+    btn.append(icon('file'), element('span', '', t.name));
+    btn.title = t.name;
+    btn.onclick = () => {
+      if (t !== T) loadTrack(t);
+    };
+    $('tabs').append(btn);
+  }
+}
+async function loadTrack(t) {
+  const ticket = ++gen;
+  loading = true;
+  $('export').disabled = true;
+  halt();
+  flushChanges();
+  say('正在读取波形…');
+  sign();
+  try {
+    const data = await t.file.arrayBuffer();
+    if (ticket !== gen) return;
+    if (globalThis.crypto?.subtle) {
+      const sum = await crypto.subtle.digest('SHA-256', data);
+      const key = Array.from(new Uint8Array(sum), (x) => x.toString(16).padStart(2, '0')).join('');
+      if (t.id && t.id !== key) throw Error('文件已变化，请重新打开');
+      t.id = key;
+      const prev = tracks.find((x) => x !== t && x.id === t.id && x.initialized);
+      if (ticket !== gen) return;
+      if (prev) {
+        tracks.splice(tracks.indexOf(t), 1);
+        return loadTrack(prev);
+      }
+    }
+    const decoded = await new OfflineAudioContext(2, 1, SR).decodeAudioData(data);
+    if (ticket !== gen) return;
+    if (decoded.numberOfChannels > 2 || decoded.length === 0) throw Error('请使用单声道或双声道录音');
+    await restoreDraft(t, decoded.length);
+    if (ticket !== gen) return;
+    halt();
+    flushChanges();
+    if (T) {
+      T.sel = ab.slice();
+      T.buffer = null;
+      T.peaks = null;
+    }
+    T = t;
+    T.buffer = decoded;
+    T.peaks = peaks(decoded);
+    T.width = T.width || Math.min(90, D());
+    T.left = T.left || 0;
+    T.pos = T.pos || 0;
+    if (T.restored) reveal(T.sel?.[0] ?? T.pos);
+    $('goto').value = '';
+    draftStatus(t);
+    loading = false;
+    following = true;
+    drag = null;
+    panning = false;
+    $('duration').textContent = fmt(D());
+    $('meta').textContent =
+      (T.name.includes('.') ? T.name.split('.').at(-1).slice(0, 8).toUpperCase() : '音频') +
+      '　·　' +
+      (decoded.numberOfChannels === 1 ? '单声道' : '双声道');
+    $('empty').hidden = true;
+    $('editor').hidden = false;
+    $('export').disabled = false;
+    renderTabs();
+    selectTimes(...(T.sel || [null, null]), false);
+    describeCuts();
+    draw();
+    transport();
+    say(T.restored ? '已恢复剪辑进度' : '');
+    T.restored = false;
+    $('tabs').querySelector('.on').scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  } catch (err) {
+    if (ticket !== gen) return;
+    loading = false;
+    $('export').disabled = !T;
+    if (!t.buffer && tracks.includes(t)) tracks.splice(tracks.indexOf(t), 1);
+    say('');
+    sign('无法打开本段录音。请检查文件格式，或选择本机的 MP3、WAV 文件。');
+    if (T) renderTabs();
+    else if (tracks.length) loadTrack(tracks[0]);
+    else $('emptyTitle').textContent = '请选择可播放的音频';
+  }
+}
+function add(t) {
+  tracks.push({ ...t, cuts: [], past: [], future: [], pos: 0 });
+}
+function openFiles(files) {
+  if (working || loading || $('save').open || $('adjust').open || !files.length) return;
+  const first = tracks.length;
+  for (const f of files) if (f.size) add({ name: f.name, file: f });
+  if (tracks.length > first) loadTrack(tracks[first]);
+  else sign('录音文件为空。');
+}
+$('open').onclick = $('browse').onclick = () => $('choose').click();
+$('choose').onchange = (e) => {
+  openFiles([...e.target.files]);
+  e.target.value = '';
+};
+window.ondragover = (e) => {
+  e.preventDefault();
+  if (!$('save').open && !$('adjust').open) $('drop').hidden = false;
+};
+window.ondragleave = (e) => {
+  if (!e.relatedTarget) $('drop').hidden = true;
+};
+window.ondrop = (e) => {
+  e.preventDefault();
+  $('drop').hidden = true;
+  openFiles([...e.dataTransfer.files]);
+};
+window.addEventListener('keydown', (e) => {
+  if (
+    $('adjust').open ||
+    $('save').open ||
+    !T ||
+    e.isComposing ||
+    e.altKey ||
+    e.target.matches('input[type=text],select,textarea')
+  )
+    return;
+  const k = e.key.toLowerCase();
+  if ((e.metaKey || e.ctrlKey) && k === 'z') {
+    e.preventDefault();
+    $(e.shiftKey ? 'redo' : 'undo').click();
+    return;
+  }
+  if (e.metaKey || e.ctrlKey) return;
+  if (e.target.matches('input[type=range]') && k.startsWith('arrow')) return;
+  if (e.target === $('skip') && k === ' ') return;
+  if (e.repeat && !k.startsWith('arrow')) return;
+  const actions = {
+    ' ': () => $('play').click(),
+    i: () => mark(0),
+    o: () => mark(1),
+    escape: () => $('clear').click(),
+    delete: removeRange,
+    backspace: removeRange,
+    arrowleft: () => jump(readPos() - (e.shiftKey ? 5 : 0.1)),
+    arrowright: () => jump(readPos() + (e.shiftKey ? 5 : 0.1)),
+    '+': () => zoomBy(0.5),
+    '=': () => zoomBy(0.5),
+    '-': () => zoomBy(2),
+  };
+  if (Object.hasOwn(actions, k)) {
+    e.preventDefault();
+    actions[k]();
+  }
+});
+window.addEventListener('beforeunload', (e) => {
+  flushChanges();
+  if (working || tracks.some((t) => (t.writing || t.dirty) && t.saved !== JSON.stringify(t.cuts))) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+new ResizeObserver(() => draw()).observe(wave);
+function advise() {
+  $('formatTip').textContent =
+    $('format').value === 'mp3'
+      ? 'MP3 会重新编码，文件较小。需要逐点核对剪切位置时建议用 WAV。'
+      : 'WAV 使用 48 kHz、16 位 PCM，文件较大，适合复核剪辑位置。' +
+        (mp3 ? '' : ' 如需 MP3，请安装 FFmpeg 并用启动器打开。');
+}
+$('format').onchange = advise;
+$('export').onclick = () => {
+  if (!T || loading) return;
+  halt();
+  sign();
+  flushChanges();
+  $('error').hidden = true;
+  $('filename').value = T.name.replace(/\.[A-Za-z0-9]{2,5}$/, '') + '_剪辑副本';
+  $('saveText').textContent =
+    '删除 ' +
+    T.cuts.length +
+    ' 段，保留 ' +
+    fmt(spanOf(kept())) +
+    '。导出使用原速。' +
+    (valid() ? '当前蓝色选区尚未删除。' : '');
+  advise();
+  $('save').showModal();
+};
+$('cancel').onclick = () => $('save').close();
+$('save').oncancel = (e) => {
+  if (working) e.preventDefault();
+};
+async function pcmData(buffer, parts) {
+  const ch = buffer.numberOfChannels,
+    channels = Array.from({ length: ch }, (_, i) => buffer.getChannelData(i));
+  const frames = parts.map(([a, b]) => [Math.round(a * SR), Math.round(b * SR)]);
+  const size = frames.reduce((sum, [a, b]) => sum + b - a, 0) * ch * 2;
+  if (!size || size > 1024 ** 3) throw Error('导出长度超出浏览器容量，请分段导出。');
+  const pcm = new Int16Array(size / 2);
+  let ix = 0;
+  for (const [a, b] of frames) {
+    for (let first = a; first < b; first += SR * 10) {
+      const end = Math.min(first + SR * 10, b);
+      for (let j = first; j < end; j++)
+        for (let k = 0; k < ch; k++) {
+          const v = channels[k][j];
+          pcm[ix++] = Math.round(clamp(v, -1, 1) * (v < 0 ? 32768 : 32767));
+        }
+      if (first + SR * 10 < b) await new Promise((res) => setTimeout(res, 0));
+    }
+  }
+  return pcm;
+}
+function wavFile(pcm, ch) {
+  const head = new DataView(new ArrayBuffer(44)),
+    len = pcm.byteLength;
+  const tag = (off, s) => [...s].forEach((c, i) => head.setUint8(off + i, c.charCodeAt(0)));
+  const n16 = (o, n) => head.setUint16(o, n, true),
+    n32 = (o, n) => head.setUint32(o, n, true);
+  tag(0, 'RIFF');
+  n32(4, 36 + len);
+  tag(8, 'WAVE');
+  tag(12, 'fmt ');
+  n32(16, 16);
+  n16(20, 1);
+  n16(22, ch);
+  n32(24, SR);
+  n32(28, SR * ch * 2);
+  n16(32, ch * 2);
+  n16(34, 16);
+  tag(36, 'data');
+  n32(40, len);
+  return new Blob([head, pcm], { type: 'audio/wav' });
+}
+async function mp3File(pcm, ch) {
+  if (pcm.byteLength > 192 * 1024 * 1024) throw Error('本段超过 MP3 导出容量，请切换为 WAV。');
+  const r = await fetch('encode', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream', 'X-Channels': String(ch) },
+    body: pcm,
+  });
+  if (!r.ok || r.headers.get('Content-Type') !== 'audio/mpeg')
+    throw Error('MP3 编码未完成，请改用 WAV 或重新启动本机剪辑工具。');
+  return await r.blob();
+}
+$('download').onclick = async () => {
+  const name = $('filename')
+    .value.trim()
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')
+    .replace(/\.(mp3|wav)$/i, '');
+  const ext = $('format').value;
+  if (!name) {
+    $('error').textContent = '请填写副本名称。';
+    $('error').hidden = false;
+    return;
+  }
+  working = true;
+  $('error').hidden = true;
+  for (const id of ['download', 'cancel', 'format', 'filename']) $(id).disabled = true;
+  $('download').lastChild.textContent = '正在生成…';
+  try {
+    const ch = T.buffer.numberOfChannels,
+      pcm = await pcmData(T.buffer, kept());
+    const blob = ext === 'mp3' ? await mp3File(pcm, ch) : wavFile(pcm, ch);
+    const url = URL.createObjectURL(blob),
+      a = document.createElement('a');
+    a.href = url;
+    a.download = name + '.' + ext;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 90000);
+    T.saved = JSON.stringify(T.cuts);
+    $('save').close();
+    say('已请求下载副本');
+  } catch (e) {
+    $('error').textContent = e instanceof TypeError ? '本机编码器未连接，请改用 WAV。' : e.message;
+    $('error').hidden = false;
+  } finally {
+    for (const id of ['download', 'cancel', 'format', 'filename']) $(id).disabled = false;
+    $('download').lastChild.textContent = '下载副本';
+    working = false;
+  }
+};
+(async () => {
+  $('format').options[1].disabled = true;
+  if (!local) return;
+  try {
+    const info = await (await fetch('capabilities', { cache: 'no-store' })).json();
+    mp3 = info.mp3;
+    $('format').options[1].disabled = !mp3;
+    if (mp3) $('format').value = 'mp3';
+    $('emptyTip').textContent = mp3
+      ? '拖入或选择本机音频。可同时打开多份录音，剪辑后导出 MP3 或 WAV。'
+      : '拖入或选择音频，剪辑后导出 WAV。安装带 libmp3lame 的 FFmpeg 并重新启动即可导出 MP3。';
+    setInterval(() => {
+      if (!document.hidden || mode) fetch('capabilities', { cache: 'no-store' }).catch(() => {});
+    }, 300000);
+  } catch {
+    sign('未能连接本机编码器。仍可从本机打开音频，导出 WAV。');
+  }
+})();
+</script>
+</body>
+</html>

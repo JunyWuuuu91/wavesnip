@@ -1,0 +1,29 @@
+# Private editing state and local environment
+.local/
+.env
+.env.*
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+*.log
+node_modules/
+
+# User audio and exports
+*.[mM][pP]3
+*.[wW][aA][vV]
+*.[mM]4[aA]
+*.[oO][gG][gG]
+*.[aA][aA][cC]
+*.[fF][lL][aA][cC]
+*.[oO][pP][uU][sS]
+*.[wW][eE][bB][mM]
+*.[mM][pP]4
+*.aiff
+*.aif
+*.wma
+*.pcm
+exports/
+recordings/
