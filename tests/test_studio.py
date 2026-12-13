@@ -1,7 +1,11 @@
 """Exercise the editor using only temporary drafts and generated samples."""
 
 import hashlib
+import io
 import json
+import os
+import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -13,10 +17,53 @@ from unittest import mock
 import studio
 
 
+class DependencyTest(unittest.TestCase):
+    @mock.patch.object(sys, "argv", ["studio.py", "--check"])
+    @mock.patch("studio.find_encoder", return_value=("ffmpeg", None))
+    @mock.patch("studio.ThreadingHTTPServer")
+    def test_check_does_not_start_server(self, server, find_encoder):
+        with mock.patch.object(sys, "stdout", new_callable=io.StringIO) as output:
+            studio.main()
+        server.assert_not_called()
+        self.assertIn("libmp3lame", output.getvalue())
+
+    def test_check_without_ffmpeg(self):
+        result = subprocess.run(
+            [sys.executable, "-B", str(Path(studio.__file__)), "--check"],
+            env=dict(os.environ, PATH="", PYTHONIOENCODING="cp1252"),
+            capture_output=True,
+            encoding="utf-8",
+            timeout=10,
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("WAV 导出", result.stdout)
+        self.assertIn("找不到 ffmpeg", result.stderr)
+        self.assertNotIn("127.0.0.1", result.stdout)
+
+    @mock.patch("studio.shutil.which", return_value="ffmpeg")
+    @mock.patch("studio.subprocess.run")
+    def test_encoder_list(self, run, which):
+        run.return_value = subprocess.CompletedProcess(
+            [], 0, stdout=b" A....D libmp3lame MP3 (codec mp3)\n"
+        )
+        self.assertEqual(studio.find_encoder(), ("ffmpeg", None))
+        run.return_value.stdout = b" A....D other description mentions libmp3lame\n"
+        encoder, error = studio.find_encoder()
+        self.assertIsNone(encoder)
+        self.assertIn("libmp3lame", error)
+        run.return_value.returncode = 1
+        self.assertIsNone(studio.find_encoder()[0])
+        run.side_effect = subprocess.TimeoutExpired("ffmpeg", 8)
+        self.assertIsNone(studio.find_encoder()[0])
+        run.side_effect = OSError()
+        self.assertIsNone(studio.find_encoder()[0])
+
+
 class EditorTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.server = ThreadingHTTPServer(("127.0.0.1", 0), studio.Handler)
+        cls.server.encoder, _ = studio.find_encoder()
         cls.server.address = f"127.0.0.1:{cls.server.server_port}"
         cls.worker = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.worker.start()
@@ -59,12 +106,12 @@ class EditorTest(unittest.TestCase):
     def test_page_and_capabilities(self):
         self.assertEqual(self.request(""), (200, studio.INDEX))
         self.assertEqual(
-            json.loads(self.request("capabilities")[1]), {"mp3": bool(studio.FF)}
+            json.loads(self.request("capabilities")[1]), {"mp3": bool(self.server.encoder)}
         )
         self.assertEqual(self.request("unknown")[0], 404)
 
     def test_disabled_encoder(self):
-        with mock.patch.object(studio, "FF", None):
+        with mock.patch.object(self.server, "encoder", None):
             self.assertEqual(
                 json.loads(self.request("capabilities")[1]), {"mp3": False}
             )
@@ -96,8 +143,9 @@ class EditorTest(unittest.TestCase):
         self.assertEqual(self.request("draft/invalid")[0], 404)
         self.assertEqual(self.request("", Host="invalid")[0], 404)
 
-    @unittest.skipUnless(studio.FF, "MP3 encoder unavailable")
     def test_mp3(self):
+        if not self.server.encoder:
+            self.skipTest("MP3 encoder unavailable")
         headers = {"Content-Type": "application/octet-stream", "X-Channels": "1"}
         code, data = self.request("encode", bytes(48000 * 2), **headers)
         self.assertEqual(code, 200)

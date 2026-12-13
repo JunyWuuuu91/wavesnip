@@ -1,3 +1,8 @@
+# /// script
+# requires-python = ">=3.9"
+# dependencies = []
+# ///
+
 """Loopback-only editor with an optional MP3 encoder. No input files are served."""
 
 import argparse
@@ -7,6 +12,7 @@ import re
 import secrets
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -23,7 +29,7 @@ INDEX = (ROOT / "index.html").read_bytes().replace(b"\r\n", b"\n")
 def find_encoder():
     executable = shutil.which("ffmpeg")
     if not executable:
-        return None
+        return None, "在 PATH 中找不到 ffmpeg，请安装 FFmpeg 并重新打开终端。"
     try:
         encoders = subprocess.run(
             [executable, "-nostdin", "-hide_banner", "-encoders"],
@@ -31,16 +37,19 @@ def find_encoder():
             capture_output=True,
             timeout=8,
         )
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    return (
-        executable
-        if encoders.returncode == 0 and b"libmp3lame" in encoders.stdout
-        else None
-    )
+    except subprocess.TimeoutExpired:
+        return None, "FFmpeg 检查超时，请在终端运行 ffmpeg -encoders。"
+    except OSError:
+        return None, "无法运行 FFmpeg，请检查安装和执行权限。"
+    if encoders.returncode:
+        return None, "FFmpeg 无法列出编码器，请在终端运行 ffmpeg -encoders。"
+    if not any(
+        line.split()[1:2] == [b"libmp3lame"] for line in encoders.stdout.splitlines()
+    ):
+        return None, "当前 FFmpeg 缺少 libmp3lame，请更换带此编码器的版本。"
+    return executable, None
 
 
-FF = find_encoder()
 LIMIT = 192 * 1024 * 1024
 LOCK = threading.BoundedSemaphore(1)
 TOKEN = "/" + secrets.token_urlsafe(22) + "/"
@@ -176,7 +185,7 @@ class Handler(BaseHTTPRequestHandler):
             except (OSError, ValueError):
                 return self.send(status=500)
         if key == "capabilities":
-            return self.send(json.dumps({"mp3": bool(FF)}).encode(), "application/json")
+            return self.send(json.dumps({"mp3": bool(self.server.encoder)}).encode(), "application/json")
         self.send(status=404)
 
     def do_POST(self):
@@ -204,7 +213,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(status=500)
         if (
             key != "encode"
-            or not FF
+            or not self.server.encoder
             or self.headers.get("Content-Type") != "application/octet-stream"
         ):
             return self.send(status=403)
@@ -223,7 +232,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(status=400)
             # Only raw samples reach FFmpeg. No path, command, filter or container comes from the page.
             cmd = [
-                FF,
+                self.server.encoder,
                 "-nostdin",
                 "-v",
                 "error",
@@ -273,11 +282,33 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
         "--open", action="store_true", help="Open the editor in the default browser"
     )
+    mode.add_argument(
+        "--check",
+        action="store_true",
+        help="Check Python and FFmpeg without starting the server. "
+        "Exit 1 if MP3 is unavailable.",
+    )
     args = parser.parse_args()
+    if sys.version_info < (3, 9):
+        sys.exit("本机服务需要 Python 3.9 或更高版本。也可以直接打开 index.html 导出 WAV。")
+
+    encoder, error = find_encoder()
+    if args.check:
+        print(f"Python {sys.version.split()[0]} · 本机服务只使用标准库。")
+        print("WAV 导出由浏览器完成，无需 FFmpeg。", flush=True)
+        if error:
+            sys.exit(f"MP3 导出不可用。{error}")
+        print(f"MP3 编码器已找到。FFmpeg 支持 libmp3lame（{encoder}）。")
+        return
+
+    if error:
+        print(f"MP3 导出不可用。{error} 仍可导出 WAV 和保存草稿。", file=sys.stderr)
     with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        server.encoder = encoder
         server.timeout = 3
         server.last = time.monotonic()
         server.address = "127.0.0.1:" + str(server.server_port)
@@ -294,4 +325,8 @@ def main():
 
 
 if __name__ == "__main__":
+    # Windows pipes can default to a code page that cannot encode the status messages.
+    for stream in (sys.stdout, sys.stderr):
+        if stream is not None and not stream.isatty():
+            stream.reconfigure(encoding="utf-8")
     main()

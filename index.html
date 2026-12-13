@@ -1046,7 +1046,7 @@ dialog .row:last-child {
  <div id="message" role="alert" hidden></div>
  <section id="empty" class="panel" data-icon="brand">
   <h2 id="emptyTitle">打开录音开始剪辑</h2>
-  <p class="small" id="emptyTip">拖入或选择 MP3、WAV、M4A 等录音。可直接导出 WAV，使用本机启动器和 FFmpeg 还可导出 MP3。</p>
+  <p class="small" id="emptyTip">拖入或选择 MP3、WAV、M4A 等录音。可直接导出 WAV。导出 MP3 需要 Python 3.9+ 和带 libmp3lame 的 FFmpeg。</p>
   <button id="browse" class="primary" data-icon="folder">选择录音</button>
  </section>
  <div id="editor" hidden>
@@ -2237,7 +2237,11 @@ function advise() {
     $('format').value === 'mp3'
       ? 'MP3 会重新编码，文件较小。需要逐点核对剪切位置时建议用 WAV。'
       : 'WAV 使用 48 kHz、16 位 PCM，文件较大，适合复核剪辑位置。' +
-        (mp3 ? '' : ' 如需 MP3，请安装 FFmpeg 并用启动器打开。');
+        (mp3
+          ? ''
+          : local
+            ? ' 如需 MP3，请运行 python3 studio.py --check 检查依赖，再重启本机服务。'
+            : ' 如需 MP3，请按 README 配置 Python 和 FFmpeg，再用本机启动器打开。');
 }
 $('format').onchange = advise;
 $('export').onclick = () => {
@@ -2363,7 +2367,7 @@ $('download').onclick = async () => {
     if (mp3) $('format').value = 'mp3';
     $('emptyTip').textContent = mp3
       ? '拖入或选择本机音频。可同时打开多份录音，剪辑后导出 MP3 或 WAV。'
-      : '拖入或选择音频，剪辑后导出 WAV。安装带 libmp3lame 的 FFmpeg 并重新启动即可导出 MP3。';
+      : '拖入或选择音频，剪辑后导出 WAV。如需 MP3，请在终端查看启动提示，或运行 python3 studio.py --check。';
     setInterval(() => {
       if (!document.hidden || mode) fetch('capabilities', { cache: 'no-store' }).catch(() => {});
     }, 300000);
